@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<title>Drive-Test</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<style>
+:root{color-scheme:light;--bg:#eef0f3;--ink:#2e3339;--soft:#5b636d;--acc:#b9402f}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0 auto;max-width:560px;padding:28px 20px 60px;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif}
+h1{font-size:28px;margin:0 0 6px}h2{font-size:19px;margin:34px 0 6px}p{margin:6px 0 12px}
+label{display:block;font-weight:600;margin:12px 0 4px}
+input{width:100%;font:inherit;font-size:16px;padding:12px 14px;border:1px solid #c5cbd4;border-radius:12px;background:#fff;color:inherit}
+button{font:inherit;font-weight:600;min-height:48px;padding:0 20px;border:0;border-radius:24px;background:var(--ink);color:#fff;margin:12px 8px 0 0}
+button.b{background:#dfe3e8;color:var(--ink)}button:disabled{opacity:.5}
+textarea{width:100%;height:120px;font:12px/1.4 ui-monospace,monospace;border:1px solid #c5cbd4;border-radius:12px;padding:10px;background:#fff;color:inherit}
+.msg{min-height:24px;color:var(--soft)}.err{color:var(--acc)}
+ul{list-style:none;padding:0;margin:0}li{display:flex;align-items:center;gap:12px;border-bottom:1px solid #d5dae1;padding:8px 0}li div{flex:1;overflow-wrap:anywhere}li small{display:block;color:var(--soft)}li button{margin:0;flex:none}
+audio{width:100%;margin-top:10px}#log li{display:block;font-size:15px}
+</style></head><body>
+<h1>Drive-Test</h1>
+<p>Misst, wie schnell deine Musik aus Google Drive ankommt. Der Player und seine Musik bleiben dabei unverändert.</p>
+<section id="setup">
+<h2>1. Skript erstellen</h2>
+<label for="folder">Link zu deinem Musikordner in Drive</label>
+<input id="folder" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://drive.google.com/drive/folders/…">
+<button id="copy">Skript kopieren</button>
+<p class="msg" id="m1" role="status"></p>
+<textarea id="code" readonly hidden aria-label="Skript"></textarea>
+<p>Das Skript enthält einen geheimen Schlüssel. Füge es nur in dein eigenes Google-Projekt ein und schick es niemandem.</p>
+<h2>2. Verbinden</h2>
+<label for="url">Web-App-URL von Google</label>
+<input id="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec">
+<button id="connect">Verbinden</button>
+<button id="paste" class="b">Verbindungscode einfügen</button>
+<p class="msg" id="m2" role="status"></p>
+<div id="codebox" hidden><label for="conn">Verbindungscode von deinem anderen Gerät</label><input id="conn" autocomplete="off"><button id="useconn">Übernehmen</button></div>
+</section>
+<section id="test" hidden>
+<h2>Deine Musik in Drive</h2>
+<p class="msg" id="m3" role="status"></p>
+<audio id="au" controls hidden></audio>
+<ul id="list"></ul>
+<button id="reload">Liste neu laden</button><button id="share" class="b">Verbindungscode kopieren</button><button id="reset" class="b">Neu einrichten</button>
+<h2>Messungen</h2>
+<p>Teste ruhig einmal im WLAN und einmal unterwegs, und morgen noch einmal.</p>
+<ul id="log"></ul>
+</section>
+<script>{
+const $=i=>document.getElementById(i),LS='drive-test';
+let s={};try{s=JSON.parse(localStorage.getItem(LS))||{}}catch{}
+const save=()=>{try{localStorage.setItem(LS,JSON.stringify(s))}catch{}};
+const msg=(i,t,e)=>{$(i).textContent=t;$(i).classList.toggle('err',!!e)};
+const sec=ms=>(ms/1000).toLocaleString('de-DE',{maximumFractionDigits:1})+' s',mb=b=>(b/1e6).toLocaleString('de-DE',{maximumFractionDigits:1})+' MB';
+const folderId=t=>(t.match(/folders\/([\w-]{10,})/)||t.match(/^\s*([\w-]{20,})\s*$/)||[])[1];
+const script=(f,k)=>`// Gibt dem Player nur Musikdateien aus einem einzigen Drive-Ordner. Aendert und loescht nichts.
+const FOLDER='${f}';
+const KEY='${k}';
+const MUSIC=/\\.(mp3|m4a|aac|wav|flac)$/i;
+function doPost(e){
+  let out;
+  try{
+    const q=JSON.parse(e.postData.contents);
+    if(q.key!==KEY)out={error:'key'};
+    else if(q.do==='list')out=list();
+    else if(q.do==='file')out=file(q.id);
+    else out={error:'unknown'};
+  }catch(err){out={error:String(err)}}
+  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
+}
+function list(){
+  const files=[],todo=[[DriveApp.getFolderById(FOLDER),'']],end=Date.now()+240000;
+  while(todo.length&&Date.now()<end){
+    const [dir,path]=todo.shift(),f=dir.getFiles(),d=dir.getFolders();
+    while(f.hasNext()){const x=f.next(),n=x.getName();if(MUSIC.test(n))files.push({id:x.getId(),name:n,path:path,size:x.getSize(),time:+x.getLastUpdated()})}
+    while(d.hasNext()){const x=d.next();todo.push([x,path?path+' / '+x.getName():x.getName()])}
+  }
+  return {files:files,complete:!todo.length};
+}
+function inside(item,depth){
+  const p=item.getParents();
+  while(p.hasNext()){const x=p.next();if(x.getId()===FOLDER||(depth<8&&inside(x,depth+1)))return true}
+  return false;
+}
+function file(id){
+  const f=DriveApp.getFileById(id),c=CacheService.getScriptCache();
+  if(!MUSIC.test(f.getName()))return {error:'type'};
+  if(!c.get(id)){if(!inside(f,0))return {error:'outside'};c.put(id,'1',21600)}
+  return {data:Utilities.base64Encode(f.getBlob().getBytes())};
+}
+// Zum Freigeben: diese Funktion einmal ausfuehren.
+function pruefen(){Logger.log(list().files.length+' Titel gefunden')}
+`;
+async function call(body){
+  let r;
+  try{r=await fetch(s.url,{method:'POST',body:JSON.stringify({key:s.key,...body}),credentials:'omit'})}
+  catch{throw Error(navigator.onLine===false?'Kein Internet.':'Google antwortet nicht wie erwartet. Prüfe, ob beim Bereitstellen „Zugriff: Jeder“ gewählt ist.')}
+  let j;try{j=await r.json()}catch{throw Error('Google hat keine Daten geschickt. Prüfe die URL (sie endet auf /exec) und ob „Zugriff: Jeder“ gewählt ist.')}
+  if(j.error==='key')throw Error('Der Schlüssel passt nicht. Kopiere das Skript neu und stelle es noch einmal bereit.');
+  if(j.error)throw Error('Google meldet: '+j.error);
+  return j;
+}
+const log=t=>{(s.log??=[]).unshift({at:Date.now(),t});s.log.length=Math.min(s.log.length,30);save();drawLog()};
+function drawLog(){$('log').replaceChildren(...(s.log||[]).map(x=>{const l=document.createElement('li'),m=document.createElement('small');m.textContent=new Date(x.at).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'});l.append(x.t,m);return l}))}
+function drawList(){
+  $('list').replaceChildren(...(s.files||[]).map(f=>{const l=document.createElement('li'),d=document.createElement('div'),m=document.createElement('small'),b=document.createElement('button');
+    d.textContent=f.name.replace(/\.\w+$/,'');m.textContent=[f.path,mb(f.size)].filter(Boolean).join(', ');d.append(m);b.textContent='Testen';b.onclick=()=>play(f);l.append(d,b);return l}));
+}
+async function list(){
+  msg('m3','Liste wird geladen …');$('reload').disabled=true;const t=performance.now();
+  try{const j=await call({do:'list'});s.files=j.files;const d=performance.now()-t;save();drawList();
+    msg('m3',j.files.length?j.files.length+' Titel gefunden.'+(j.complete?'':' Der Ordner ist sehr groß, die Liste ist noch unvollständig.'):'Keine Musikdateien gefunden. Ist es der richtige Ordner, und sind die Dateien schon hochgeladen?',!j.files.length);
+    log('Liste mit '+j.files.length+' Titeln: '+sec(d));return true}
+  catch(e){msg('m3',e.message,1);throw e}finally{$('reload').disabled=false}
+}
+let src,run=0;
+async function play(f){
+  const n=++run,t=performance.now(),a=$('au');msg('m3','„'+f.name+'“ wird geladen …');a.pause();a.hidden=true;scrollTo({top:0,behavior:'smooth'});
+  try{const j=await call({do:'file',id:f.id}),b=Uint8Array.from(atob(j.data),c=>c.charCodeAt(0)),d=performance.now()-t;
+    log(f.name+', '+mb(b.length)+': '+sec(d));if(n!==run)return;
+    if(src)URL.revokeObjectURL(src);
+    const ext=f.name.split('.').pop().toLowerCase();
+    a.src=src=URL.createObjectURL(new Blob([b],{type:{mp3:'audio/mpeg',m4a:'audio/mp4',aac:'audio/aac',wav:'audio/wav',flac:'audio/flac'}[ext]}));a.hidden=false;
+    msg('m3','Geladen in '+sec(d)+'. Tippe auf Abspielen, falls es nicht von selbst startet.');a.play().catch(()=>{});
+  }catch(e){if(n===run)msg('m3',e.message,1)}
+}
+$('au').onerror=()=>msg('m3','Der Titel ist geladen, aber dieses Gerät kann ihn so nicht abspielen.',1);
+const show=()=>{const ok=!!s.ok;$('setup').hidden=ok;$('test').hidden=!ok;drawList();drawLog()};
+async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch{return false}}
+$('copy').onclick=async()=>{
+  const f=folderId($('folder').value);if(!f)return msg('m1','Füge zuerst den Link zu deinem Ordner ein.',1);
+  if(!s.key)s.key=[...crypto.getRandomValues(new Uint8Array(24))].map(x=>x.toString(16).padStart(2,'0')).join('');
+  s.folder=f;save();$('code').value=script(f,s.key);$('code').hidden=false;
+  msg('m1',await copyText($('code').value)?'Kopiert. Jetzt bei Google einfügen.':'Kopieren ging nicht. Markiere den Text unten und kopiere ihn von Hand.');
+};
+$('connect').onclick=async()=>{
+  const u=($('url').value.match(/https:\/\/script\.google\.com\/\S*\/exec/)||[])[0];
+  if(!u)return msg('m2','Die URL muss mit https://script.google.com beginnen und auf /exec enden.',1);
+  if(!s.key)return msg('m2','Kopiere zuerst oben das Skript.',1);
+  s.url=u;save();msg('m2','Verbinde …');$('connect').disabled=true;
+  try{await list();s.ok=true;save();msg('m2','');show()}catch(e){msg('m2',e.message,1)}finally{$('connect').disabled=false}
+};
+$('paste').onclick=()=>{$('codebox').hidden=false;$('conn').focus()};
+$('useconn').onclick=async()=>{
+  try{const [u,k]=JSON.parse(atob($('conn').value.trim()));if(!/^https:\/\/script\.google\.com\/\S+\/exec$/.test(u)||!/^\w{20,}$/.test(k))throw 0;s.url=u;s.key=k;save()}catch{return msg('m2','Das ist kein gültiger Verbindungscode.',1)}
+  msg('m2','Verbinde …');try{await list();s.ok=true;save();$('conn').value='';msg('m2','');show()}catch(e){msg('m2',e.message,1)}
+};
+$('share').onclick=async()=>msg('m3',await copyText(btoa(JSON.stringify([s.url,s.key])))?'Verbindungscode kopiert. Behandle ihn wie ein Passwort.':'Kopieren ging nicht.');
+$('reload').onclick=()=>list().catch(()=>{});
+$('reset').onclick=()=>{s.ok=false;save();show();$('url').value=s.url||'';$('folder').value=s.folder||''};
+$('folder').value=s.folder||'';$('url').value=s.url||'';show();
+}</script></body></html>
