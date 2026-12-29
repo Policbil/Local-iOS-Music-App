@@ -581,11 +581,11 @@ const cam=(()=>{
   const o=Math.max(0,1-Math.abs(x)/M.sx*1.6);if(o!==fade){fade=o;now.style.opacity=ctl.style.opacity=o}};
  const stop=()=>{cancelAnimationFrame(raf);raf=0};
  const glide=(tx,ty,vx=0,vy=0)=>{stop();if(calm.matches){x=tx;y=ty;return draw()}
-  const w=.0092,ax=x-tx,ay=y-ty,bx=vx+w*ax,by=vy+w*ay;let t0;
+  const w=.0125,ax=x-tx,ay=y-ty,bx=vx+w*ax,by=vy+w*ay;let t0;
   const f=t=>{t0??=t-8;const d=t-t0,e=Math.exp(-w*d);x=tx+(ax+bx*d)*e;y=ty+(ay+by*d)*e;
-   if(d>260&&Math.abs(x-tx)<.3&&Math.abs(y-ty)<.3){x=tx;y=ty;raf=0;draw();measure();return}draw();raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f)};
+   if(d>200&&Math.abs(x-tx)<.3&&Math.abs(y-ty)<.3){x=tx;y=ty;raf=0;draw();measure();return}draw();raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f)};
  const coast=(v,lo,hi)=>{stop();if(y<lo||y>hi)return glide(x,Math.min(hi,Math.max(lo,y)),0,v);let p;
-  const f=t=>{p??=t-8;const d=Math.min(40,t-p);p=t;y+=v*d;v*=Math.exp(-d/520);if(y<lo||y>hi)return glide(x,y<lo?lo:hi,0,v*.5);draw();
+  const f=t=>{p??=t-8;const d=Math.min(40,t-p);p=t;y+=v*d;v*=Math.exp(-d/420);if(y<lo||y>hi)return glide(x,y<lo?lo:hi,0,v*.5);draw();
    if(Math.abs(v)<.02){raf=0;return}raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f)};
  const spot=()=>x>M.sx/2?'klang':x<-M.sx/2?'holen':y<M.yL/2?'lib':y>M.yT/2?'trk':'home';
  const to=n=>{goal=n;measure();n==='klang'?glide(M.sx,0):n==='holen'?glide(-M.sx,0):glide(0,n==='lib'?M.yL:n==='trk'?M.yT:0)};
@@ -598,9 +598,6 @@ const cam=(()=>{
   if(y<=M.yL)return coast(vy,M.top,M.yL);if(y>=M.yT)return coast(vy,M.yT,M.bot);
   if(!y&&!vy)return draw();glide(0,y<0?pick(y,vy,M.yL,0):pick(y,vy,0,M.yT),0,vy)}
  let g=null,dragged=false;
- /* Beim Ziehen folgt die Kamera dem Finger mit kleiner Verzögerung */
- let gx=0,gy=0,lag=0,lt=0;const chase=t=>{const d=Math.min(40,Math.max(0,t-lt));lt=t;const k=calm.matches?1:1-Math.exp(-d/36);x+=(gx-x)*k;y+=(gy-y)*k;draw();lag=requestAnimationFrame(chase)};
- const unchase=()=>{cancelAnimationFrame(lag);lag=0};
  const soft=(v,lo,hi)=>v<lo?lo-(lo-v)*.35:v>hi?hi+(v-hi)*.35:v;
  app.addEventListener('pointerdown',e=>{if(g||e.button||!e.isPrimary)return;dragged=false;
   if(e.target.closest('.vf')||e.target.closest('input')===document.activeElement&&document.activeElement||e.target.closest('#ring')&&!e.target.closest('#play'))return;
@@ -609,18 +606,18 @@ const cam=(()=>{
   if(!g.ax){if(Math.hypot(dx,dy)<8)return;let a=Math.abs(dx)>Math.abs(dy)?'x':'y';
    if(Math.abs(g.y)>40&&Math.abs(g.x)<2)a='y';else if(Math.abs(g.x)>40&&a==='y'&&!(g.x>0?M.r:M.l))a='x';
    if(a==='x'||Math.abs(dx)>Math.abs(dy))if(g.flow&&spot()==='lib')a='f';
-   g.ax=a;if(a==='f')flow.grab();else{gx=x;gy=y;lt=performance.now();lag=requestAnimationFrame(chase)}g.px=e.clientX;g.py=e.clientY;dragged=true;document.activeElement?.blur?.();try{app.setPointerCapture(g.id)}catch{}return}
+   g.ax=a;if(a==='f')flow.grab();g.px=e.clientX;g.py=e.clientY;dragged=true;document.activeElement?.blur?.();try{app.setPointerCapture(g.id)}catch{}return}
   g.s.push([e.timeStamp,e.clientX,e.clientY]);while(g.s.length>2&&e.timeStamp-g.s[0][0]>90)g.s.shift();
   if(g.ax==='f')return flow.drag(dx);
-  if(g.ax==='x'){gx=g.x+dx;const lo=g.x>40?0:-M.sx,hi=g.x<-40?0:M.sx;gx=soft(gx,lo,hi);gy=Math.abs(g.x)>40?g.y*Math.min(1,Math.abs(gx)/M.sx):0}
-  else if(Math.abs(g.x)>40)gy=soft(g.y+dy,0,g.x>0?M.r:M.l);
-  else{gx=0;const lo=g.y>40?0:M.top,hi=g.y<-40?0:M.bot;gy=soft(g.y+dy,lo,hi);if(Math.abs(g.y)<40)gy=soft(gy,M.yL,M.yT)}
-});
- const up=e=>{if(!g||e.pointerId!==g.id)return;const q=g;g=null;moving=false;unchase();
+  if(g.ax==='x'){x=g.x+dx;const lo=g.x>40?0:-M.sx,hi=g.x<-40?0:M.sx;x=soft(x,lo,hi);y=Math.abs(g.x)>40?g.y*Math.min(1,Math.abs(x)/M.sx):0}
+  else if(Math.abs(g.x)>40)y=soft(g.y+dy,0,g.x>0?M.r:M.l);
+  else{x=0;const lo=g.y>40?0:M.top,hi=g.y<-40?0:M.bot;y=soft(g.y+dy,lo,hi);if(Math.abs(g.y)<40)y=soft(y,M.yL,M.yT)}
+  draw()});
+ const up=e=>{if(!g||e.pointerId!==g.id)return;const q=g;g=null;moving=false;
   if(!q.ax){if(q.run)snap(0,0);return}
   const a=q.s[0],b=q.s.at(-1),dt=Math.max(1,b[0]-a[0]),old=e.timeStamp-b[0]>80,vx=old||q.ax!=='x'?0:(a[1]-b[1])/dt,vy=old||q.ax!=='y'?0:(a[2]-b[2])/dt;
   if(q.ax==='f')return flow.drop(old?0:(a[1]-b[1])/dt);
-  if(q.ax==='y'&&!x&&Math.abs(q.y)<40&&(y<M.yL||y>M.yT))return glide(0,y<0?M.yL:M.yT,0,vy*.5);snap(vx,vy,q.ax)};
+  if(q.ax==='y'&&!x&&Math.abs(q.y)<40&&(y<M.yL||y>M.yT))return glide(0,y<0?M.yL:M.yT);snap(vx,vy,q.ax)};
  app.addEventListener('pointerup',up);app.addEventListener('pointercancel',up);
  app.addEventListener('click',e=>{if(dragged){dragged=false;e.stopPropagation();e.preventDefault()}},true);
  /* Safari darf die Seite nicht selbst mitziehen */
