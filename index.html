@@ -9,7 +9,7 @@
 :root{color-scheme:light;--bg:#eef0f3;--ink:#2e3339;--soft:#626a74;--line:#dfe3e8;--hi:#fff;--lo:#c5cbd4b8;--well:#e8ebee;--dot:#c3c9d2;--glow:#e3e6ea;--on:#2e3339;--onink:#fff;--acc:#b9402f;--mark:var(--acc)}
 :root[data-look=nacht]{color-scheme:dark;--bg:#1e2125;--ink:#eef0f3;--soft:#a6aeb8;--line:#30353b;--hi:#2b2f35;--lo:#0c0e10d0;--well:#181b1e;--dot:#4b525b;--glow:#121416;--on:#eef0f3;--onink:#1e2125;--mark:color-mix(in srgb,var(--acc) 60%,#fff)}
 :root[data-look=farbe]{--bg:color-mix(in srgb,var(--acc) 16%,#f3f4f6);--soft:#4f565f;--line:color-mix(in srgb,var(--acc) 24%,#e2e5e9);--hi:#ffffffb8;--lo:color-mix(in srgb,var(--acc) 34%,#aab1bb80);--well:color-mix(in srgb,var(--acc) 22%,#eceef1);--dot:color-mix(in srgb,var(--acc) 30%,#b9c0c9);--glow:color-mix(in srgb,var(--acc) 30%,#dfe2e6);--mark:color-mix(in srgb,var(--acc) 80%,#000)}
-:root{--up:-5px -5px 12px var(--hi),5px 7px 15px var(--lo);--in:inset 3px 3px 7px var(--lo),inset -3px -3px 7px var(--hi);--r:clamp(150px,calc(100dvh - 394px),min(86vw,400px))}
+:root{--up:-5px -5px 12px var(--hi),5px 7px 15px var(--lo);--in:inset 3px 3px 7px var(--lo),inset -3px -3px 7px var(--hi);--r:clamp(150px,calc(100dvh - 394px),min(80vw,360px))}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 html,body{height:100%;margin:0}html{background:var(--bg)}
 body{position:fixed;inset:0;background:var(--bg);color:var(--ink);font:16px/1.4 Figtree,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -26,12 +26,13 @@ h2{font-weight:600;letter-spacing:-.01em;line-height:1.2;margin:0;font-size:20px
 #mid{inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;padding:calc(env(safe-area-inset-top) + 20px) 0 calc(env(safe-area-inset-bottom) + 12px);will-change:transform;background:linear-gradient(#0000,var(--bg) 40px)}
 #lib{left:0;right:0;bottom:100%;padding:0 24px 4px;max-width:720px;margin:auto}
 /* Der Kopf der Titelliste gehört zum Plattenspieler und bleibt darum stehen. Die Titel laufen unter seinem Verlauf durch. */
-#tk{position:absolute;left:0;right:0;top:calc(100% - 1px);max-width:560px;margin:auto;padding:4px 24px 18px;background:linear-gradient(var(--bg) calc(100% - 18px),#0000)}#tk:empty{display:none}
+#tk{position:absolute;left:0;right:0;top:calc(100% - 1px - var(--g,0px));max-width:560px;margin:auto;padding:4px 24px 18px;background:linear-gradient(var(--bg) calc(100% - 18px),#0000)}#tk:empty{display:none}
 /* Zurück zum Plattenspieler: ein kleines Zeichen in der freien Ecke, nur wenn man woanders ist */
 #hm{position:absolute;z-index:4;left:6px;top:calc(env(safe-area-inset-top) + 2px);color:var(--soft);opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s}#hm svg{fill:none;stroke:currentColor;stroke-width:1.6;width:24px;height:24px}
 #app:is([data-st=lib],[data-st=trk],[data-st=klang],[data-st=holen]) #hm{opacity:.75;visibility:visible;transition:opacity .4s .25s}#app[data-st=holen] #hm{left:auto;right:6px}
 #tk h2{padding-top:6px;text-wrap:balance}#tk .tools{display:flex;gap:10px;margin:2px -11px 0}#tk .tools button:last-child{margin-left:auto}#tk .ic{position:relative}
-#trk{left:0;right:0;top:100%;padding:var(--th,4px) 24px 24px;max-width:560px;margin:auto}
+#app[data-st=home] #tk{pointer-events:none}
+#trk{left:0;right:0;top:calc(100% - var(--g,0px));padding:var(--th,4px) 24px 24px;max-width:560px;margin:auto}
 #src,#snd{top:0;width:var(--zw);padding:calc(env(safe-area-inset-top) + 34px) 0 40px}
 #src{right:calc(100% + 14px)}#snd{left:calc(100% + 10px)}
 /* ---------- Mitte ---------- */
@@ -45,7 +46,7 @@ h2{font-weight:600;letter-spacing:-.01em;line-height:1.2;margin:0;font-size:20px
 .lab::after{content:"";position:absolute;inset:0;margin:auto;width:9px;height:9px;border-radius:50%;background:var(--bg);box-shadow:0 0 0 1px #0003}
 @keyframes spin{to{transform:rotate(360deg)}}
 #arm{position:absolute;left:87.5%;top:-4%;width:23.4%;height:90%;overflow:visible;transform-origin:50% 14%;transform:rotate(var(--a,-9deg));transition:transform .6s ease;will-change:transform;pointer-events:none}#arm .hit{pointer-events:all;cursor:pointer}
-#now,#ctl{will-change:opacity}#now{width:100%;max-width:460px;padding:0 28px;text-align:center}#ti{font-size:26px;font-weight:600;letter-spacing:-.01em;line-height:1.25}#ar,#al{color:var(--soft);font-size:16px;margin-top:2px}#al{overflow-wrap:anywhere;text-wrap:balance;line-height:1.3}#al:empty{display:none}
+#now,#ctl{will-change:opacity}#now{width:100%;max-width:460px;padding:0 28px;text-align:center}#ti{font-size:24px;font-weight:600;letter-spacing:-.01em;line-height:1.25}#ar,#al{color:var(--soft);font-size:16px;margin-top:2px}#al{overflow-wrap:anywhere;text-wrap:balance;line-height:1.3}#al:empty{display:none}
 .ln{position:relative;overflow:hidden;white-space:nowrap}.ln:empty{display:none}.ro,.ro>span{display:inline-block}.ln.wr,.ln.wr span{white-space:normal;overflow-wrap:anywhere}
 .ln.mq{text-align:left}.mq .ro{padding-left:14px;will-change:transform}.mq .ro>span{padding-right:44px}.mq::before,.mq::after{content:"";position:absolute;z-index:1;top:0;bottom:0;left:0;width:14px;background:linear-gradient(90deg,var(--bg),#0000)}.mq::after{left:auto;right:0;width:24px;background:linear-gradient(270deg,var(--bg),#0000)}
 #first{display:flex;gap:12px;justify-content:center;margin-top:14px}
@@ -233,7 +234,7 @@ const openDb=()=>dbp??=new Promise((ok,no)=>{const r=indexedDB.open('plattenspie
  r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('tracks',{keyPath:'id'});d.createObjectStore('audio');d.createObjectStore('covers');d.createObjectStore('lists',{keyPath:'id'})};
  r.onsuccess=()=>{r.result.onclose=()=>dbp=null;ok(r.result)};r.onerror=()=>{dbp=null;no(r.error)}});
 /* iOS trennt die Verbindung manchmal im Hintergrund: dann einmal neu verbinden */
-const tx=async(stores,mode,fn,again)=>{try{const d=await openDb();return await new Promise((ok,no)=>{const t=d.transaction(stores,mode);let r;t.oncomplete=()=>ok(r?.result);t.onabort=t.onerror=()=>no(t.error||r?.error||new Error('Speicherfehler'));r=fn(t)})}
+const tx=async(stores,mode,fn,again)=>{try{const d=await openDb();return await new Promise((ok,no)=>{const t=d.transaction(stores,mode);let r;if(mode==='readonly'&&!again)setTimeout(()=>no(new DOMException('','UnknownError')),7000);t.oncomplete=()=>ok(r?.result);t.onabort=t.onerror=()=>no(t.error||r?.error||new Error('Speicherfehler'));r=fn(t)})}
  catch(e){if(!again&&/InvalidState|Unknown/.test(e?.name)){dbp=null;return tx(stores,mode,fn,true)}throw e}};
 let demo=false;const getOne=(s,k)=>demo?Promise.resolve(s==='audio'?{buf:demoWav(k)}:null):s==='covers'&&isCloud(k)?dcover(k):tx([s],'readonly',t=>t.objectStore(s).get(k)),getAll=s=>tx([s],'readonly',t=>t.objectStore(s).getAll()),put=(s,v)=>demo?Promise.resolve():v.cloud?dput(v):tx([s],'readwrite',t=>t.objectStore(s).put(v));
 
@@ -325,7 +326,7 @@ async function storeInfo(){const l=locals(),b=l.reduce((a,t)=>a+t.size,0);let s=
 const WAYS=['blob','data','mse','wa'];let way=null,mode=null,ctx=null;
 try{const m=JSON.parse(localStorage.getItem('kd-way')||'null');if(m?.ua===navigator.userAgent&&WAYS.includes(m.way))way=m.way}catch{}
 const keepWay=m=>{if(way!==m){way=m;try{localStorage.setItem('kd-way',JSON.stringify({way:m,ua:navigator.userAgent}))}catch{}}if(m!=='wa'&&ctx){ctx.close().catch(()=>{});ctx=null}};
-const getCtx=()=>ctx??=new(window.AudioContext||window.webkitAudioContext)();
+const getCtx=()=>ctx??=watch(new(window.AudioContext||window.webkitAudioContext)());
 /* Web Audio muss direkt beim Tippen freigeschaltet werden, falls es gleich gebraucht wird */
 for(const g of['click','touchend'])document.addEventListener(g,()=>{if(!way||way==='wa'||mode==='wa'||hasFx())try{const c=getCtx();if(c.state!=='running')c.resume().catch(()=>{})}catch{}},true);
 /* Effekte laufen nur über Web Audio. Ohne Effekt bleibt es beim Audio-Element, das bei gesperrtem Bildschirm zuverlässiger ist. */
@@ -382,12 +383,33 @@ const au={
  get duration(){return mode==='wa'?W.buf.duration:mode?el.duration:NaN},
  get currentTime(){return mode==='wa'?waPos():mode?el.currentTime:S.pos||0},
  set currentTime(t){if(mode==='wa'){const on=W.on;W.off=t;if(on)waStart();au.ontimeupdate();posState()}else if(mode)el.currentTime=t;else S.pos=t},
- async play(){if(mode!=='wa')return el.play();if(ctx.state!=='running')await Promise.race([ctx.resume(),new Promise(r=>setTimeout(r,1500))]);if(ctx.state!=='running')throw new DOMException('','NotAllowedError');if(W.off>=W.buf.duration-.05)W.off=0;waStart();au.onplay()},
+ async play(){if(mode!=='wa')return el.play();if(stale)renew();if(ctx.state!=='running')await Promise.race([ctx.resume(),new Promise(r=>setTimeout(r,1500))]);if(ctx.state!=='running')throw new DOMException('','NotAllowedError');if(W.off>=W.buf.duration-.05)W.off=0;waStart();au.onplay()},
  pause(){if(mode==='wa'){W.off=waPos();W.on=false;waStop();au.onpause()}else el.pause()},
  setRate(r){if(mode==='wa'&&W.on){W.off=waPos();W.at=ctx.currentTime;W.node.playbackRate.value=r}S.rate=r;pitch();el.defaultPlaybackRate=el.playbackRate=r;posState();spin()},
  off(){waStop();W.on=false;W.buf=null;mode=null;el.pause();if(el.srcObject)el.srcObject=null;if(el.hasAttribute('src')){el.removeAttribute('src');el.load()}}};
 for(const k of['ended','play','pause','timeupdate','loadedmetadata','durationchange','seeked','ratechange'])el.addEventListener(k,()=>{if(mode&&mode!=='wa')au['on'+k]?.()});
 setInterval(()=>{if(mode==='wa'&&W.on)au.ontimeupdate()},250);
+
+/* ---------- Wächter: Anzeige und Ton gehören zusammen ---------- */
+/* iOS hält den Ton beim App-Wechsel, bei Anrufen oder über die AirPods an, ohne es der Seite immer zu sagen (WebKit 263627).
+   Dann gilt: Wer gerade auf Play getippt hat, bekommt den Titel frisch geladen. Sonst wird ehrlich Pause gezeigt. Nie Ton ohne Tippen starten. */
+let stale=false,lade=0,ask=0,back=0,tries=0;
+const watch=c=>{c.onstatechange=()=>{if(c===ctx&&W.on&&c.state!=='running')setTimeout(()=>{if(c===ctx&&W.on&&c.state!=='running')halt()},400)};return c};
+/* Ein unterbrochener AudioContext kommt auf iOS oft nicht wieder in Gang, darum ein neuer, direkt beim Tippen */
+function renew(){const c=ctx;stale=false;clearTimeout(hush.t);hush.t=0;groove=null;ctx=null;getCtx();c?.close().catch(()=>{})}
+/* Anhalten und merken, wo es war. Der nächste Start nimmt dann eine frische Quelle. */
+function halt(){if(mode==='wa'){stale=true;au.pause();return}
+ if(!mode)return;const p=el.readyState&&!el.error&&el.currentTime||S.pos||0,e=ent.get(S.q[S.i]);want++;if(e)drop(e);au.off();S.pos=p;au.onpause();prep()}
+function repair(){tries++;const wa=mode==='wa';halt();ask=performance.now();if(wa)au.play().catch(()=>toast(say('Tippe auf Play, um zu starten.')));else go(S.i,true,S.pos)}
+const press=()=>{tries=0;ask=performance.now();const n=want;return au.play().catch(x=>{if(x?.name==='AbortError'||n!==want||!mode)return;repair()})};
+async function attach(m,e,n,pos,live){lade=n;ask=performance.now();try{return await attach1(m,e,n,pos,live)}finally{if(lade===n)lade=0}}
+{let t=-1,at=0,tick=0;
+ setInterval(()=>{const now=performance.now(),gap=now-tick>2000;tick=now;
+  if(!mode||au.paused||lade&&lade===want||document.hidden&&now-ask>1e4||mode!=='wa'&&(el.ended||isCloud(S.q[S.i])&&!ent.has(S.q[S.i])&&el.readyState<3)){t=-1;return}
+  const c=au.currentTime;if(gap||c!==t){if(!gap&&t>=0)tries=0;t=c;at=now;return}
+  if(now-at<2500)return;t=-1;if(ask>back&&!tries)return repair();if(tries)toast(say('Wiedergabe nicht möglich.'));halt()},500);
+ const wake=()=>{if(!mode)return;if(document.hidden){S.pos=au.currentTime;save();return}back=performance.now();t=-1;if(mode==='wa'&&ctx?.state!=='running'){if(W.on)return halt();stale=true}else if(mode!=='wa'&&el.paused&&(el.error||!el.currentTime&&S.pos>1))return halt();au.onpause()};
+ document.addEventListener('visibilitychange',wake);addEventListener('pageshow',e=>e.persisted&&wake())}
 
 /* Vorheriger, aktueller und nächster Titel liegen fertig vorbereitet bereit. So klappt der Wechsel ohne Wartezeit. */
 const cache=new Map(),ent=new Map();
@@ -408,7 +430,7 @@ function feed(b,type,fail){const M=window.ManagedMediaSource||window.MediaSource
  ms.addEventListener('sourceopen',async()=>{try{const sb=ms.addSourceBuffer(type);for(let i=0;i<b.byteLength;i+=1e6){await new Promise((ok,no)=>{sb.onupdateend=ok;sb.onerror=()=>no(new Error('Puffer'));sb.appendBuffer(b.slice(i,i+1e6))});if(ms.readyState!=='open')return}ms.endOfStream()}catch(x){fail(x)}},{once:true});
  if(window.ManagedMediaSource){el.disableRemotePlayback=true;el.srcObject=ms;return}const u=URL.createObjectURL(ms);el.src=u;ms.addEventListener('sourceopen',()=>URL.revokeObjectURL(u),{once:true})}
 /* Einen Weg ausprobieren. Ist alles vorbereitet, läuft das bis play() ohne Pause durch. */
-async function attach(m,e,n,pos,live){
+async function attach1(m,e,n,pos,live){
  const v=e.src[m]??await ready4(e,m);if(n!==want)return;
  if(live){pos=au.currentTime;if(au.paused){S.pos=pos;au.off();return}}
  au.off();
@@ -420,7 +442,7 @@ async function attach(m,e,n,pos,live){
 async function start(e,n,pos,todo=[...new Set([eff(),way,...WAYS])].filter(Boolean),log=[],live=false){
  while(todo.length){const m=todo.shift();
   try{await attach(m,e,n,pos,live);if(n!==want||!mode)return;if(live)pos=au.currentTime;live=false;if(hasFx()&&m!=='wa')toast(say('Der Effekt geht bei diesem Titel nicht. Er läuft ohne.'));
-   el.onerror=m==='wa'?null:()=>{if(n===want&&el.error){log.push(m+': Fehler '+el.error.code+' (später)');const p=S.pos||0;start(e,n,p,todo,log)}};
+   el.onerror=m==='wa'?null:()=>{if(n===want&&el.error){if(el.paused)return halt();log.push(m+': Fehler '+el.error.code+' (später)');const p=S.pos||0;start(e,n,p,todo,log)}};
    setTimeout(()=>{if(n===want&&mode===m&&!au.paused&&au.currentTime>pos){if(!hasFx())keepWay(m);how();prep()}},1500);return}
   catch(x){if(n!==want)return;log.push(m+': '+(x?.message||x?.name||x))}}
  au.off();au.onpause();const h=[...new Uint8Array(e.buf.slice(0,8))].map(x=>x.toString(16).padStart(2,'0')).join(' ');
@@ -433,7 +455,7 @@ function prep(){const keep=new Set([S.q[S.i],S.q[step(1)],eff()==='wa'?0:S.q[ste
 let want=0;
 function go(i,play=true,pos=0){
  const id=S.q[i];if(!tracks.has(id))return;S.i=i;S.pos=pos;const n=++want;
- if(play){const k=disc(tracks.get(id));ui.rec=[k,...ui.rec.filter(x=>x!==k)].slice(0,12);saveUi()}
+ if(play){ask=performance.now();const k=disc(tracks.get(id));ui.rec=[k,...ui.rec.filter(x=>x!==k)].slice(0,12);saveUi()}
  dwait=null;if(isCloud(id)&&!ent.has(id)){if(play)return cloudGo(id,n,pos);au.off();cover(id).catch(()=>null).then(a=>n===want&&paint(a));prep();save();return render()}
  const run=e=>{if(n!==want)return;paint(e.art);if(play)start(e,n,pos);else au.off();prep();save();render()};
  ent.has(id)?run(ent.get(id)):load(id).then(run,x=>{if(n!==want)return;au.off();au.onpause();paint();render();dwait=null;toast(x?.drive||say('Dieser Titel wurde nicht richtig gespeichert. Importiere ihn bitte noch einmal.'))})}
@@ -441,7 +463,7 @@ const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+
 function playList(ids,id){fk=null;S.base=[...ids];if(S.shuf){const f=id??ids[Math.floor(Math.random()*ids.length)];S.q=[f,...mix(ids.filter(x=>x!==f))];go(0)}else{S.q=[...ids];go(Math.max(0,ids.indexOf(id)))}}
 const next=()=>{const i=step(1);if(i<0)return toast(say('Ende der Warteschlange.'));go(i,true)};
 const prev=()=>{const i=step(-1);if(au.currentTime>3||i<0)au.currentTime=0;else go(i,true)};
-const toggle=()=>{if(!cur()){const v=tracksOf(fk);if(v.length)playList(v.map(t=>t.id));return}if(!au.active)return go(S.i,true,S.pos);au.paused?au.play().catch(()=>toast(say('Wiedergabe nicht möglich.'))):au.pause()};
+const toggle=()=>{if(!cur()){const v=tracksOf(fk);if(v.length)playList(v.map(t=>t.id));return}if(!au.active)return go(S.i,true,S.pos);au.paused?press():au.pause()};
 let sleepAt=0,sleep='0';
 au.onended=()=>{if(S.rep===2){au.currentTime=0;au.play().catch(()=>{});return}const i=step(1);if(i>=0)go(i,true)};
 au.onplay=au.onpause=()=>{const p=!au.paused;if(p){keys();posState()}document.body.classList.toggle('on',p);bar(au.currentTime);hydrate();head();spin();
@@ -502,7 +524,7 @@ for(const k of['waiting','playing','pause','ended','emptied','error'])el.addEven
 function paint(art){const t=cur();if(!t){playKey=null;head();bar(0);return}
  const k=disc(t);if(fk==null||fk===playKey||!dk.some(d=>d.k===fk))focus(k);playKey=k;head();bar(S.pos||0);
  if('mediaSession'in navigator&&window.MediaMetadata)navigator.mediaSession.metadata=new MediaMetadata({title:t.title,artist:t.artist||t.dir,album:t.album,artwork:art?[{src:art,sizes:'600x600',type:'image/jpeg'}]:[]})}
-function keys(){if('mediaSession'in navigator)for(const[a,f]of[['play',()=>au.active?au.play().catch(()=>{}):toggle()],['pause',()=>au.pause()],['nexttrack',next],['previoustrack',prev],['seekto',e=>{au.currentTime=e.seekTime}]])try{navigator.mediaSession.setActionHandler(a,f)}catch{}}
+function keys(){if('mediaSession'in navigator)for(const[a,f]of[['play',()=>au.active?press():toggle()],['pause',()=>au.pause()],['nexttrack',next],['previoustrack',prev],['seekto',e=>{au.currentTime=e.seekTime}]])try{navigator.mediaSession.setActionHandler(a,f)}catch{}}
 keys();let keyT;el.addEventListener('playing',()=>{keys();posState();clearTimeout(keyT);keyT=setTimeout(keys,800)});
 try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
 $('play').onclick=()=>{if(holding()){const v=tracksOf(fk);if(v.length)return playList(v.map(t=>t.id))}toggle()};$('next').onclick=next;$('prev').onclick=prev;
@@ -807,7 +829,7 @@ async function cloudGo(id,n,pos){const t=tracks.get(id),type=!hasFx()&&!demo?liv
  const d=dl(id);if(!type)return whole(pos).catch(fail);
  let broke=false,sounded=false;const M=MSx(),ms=new M(),opened=new Promise(ok=>ms.addEventListener('sourceopen',ok,{once:true})),u=URL.createObjectURL(ms);
  const fallback=()=>{if(broke||n!==want)return;broke=true;whole(sounded?au.currentTime:pos).catch(fail)};
- el.onerror=()=>{if(el.error)fallback()};el.addEventListener('playing',()=>{if(n===want){sounded=true;dwait=null;head()}},{once:true});
+ el.onerror=()=>{if(el.error)sounded&&el.paused&&n===want?halt():fallback()};el.addEventListener('playing',()=>{if(n===want){sounded=true;dwait=null;head()}},{once:true});
  pitch();mode='mse';if(window.ManagedMediaSource)el.disableRemotePlayback=true;el.src=u;el.defaultPlaybackRate=el.playbackRate=S.rate;
  el.play().catch(x=>{if(x.name==='NotAllowedError'&&n===want)toast(say('Tippe auf Play, um zu starten.'))});
  try{await opened;URL.revokeObjectURL(u);if(n!==want)return;const sb=ms.addSourceBuffer(type),cut=type==='audio/mpeg'?mp3Cut():flacCut();let i=0,sought=!pos,len=t.dur||0;
@@ -892,7 +914,7 @@ function demoWav(id){const sr=11025,n=sr*24,b=new ArrayBuffer(44+n*2),d=new Data
    Bewegt wird nur über Transitions und fertige Keyframes. Die rechnet das iPhone selbst weiter, auch wenn Safari Skripte bremst (Stromsparmodus). */
 const spring=(from,to,v,w)=>{const a=from-to,b=v+w*a;return t=>to+(a+b*t)*Math.exp(-w*t)};
 const cam=(()=>{
- const app=$('app'),plane=$('plane'),mid=$('mid'),now=$('now'),soft2=[$('ctl')],sb=$('sb'),th=sb.firstChild,calm=matchMedia('(prefers-reduced-motion:reduce)');
+ const app=$('app'),plane=$('plane'),mid=$('mid'),now=$('now'),tk=$('tk'),soft2=[$('ctl')],sb=$('sb'),th=sb.firstChild,calm=matchMedia('(prefers-reduced-motion:reduce)');
  const LAG=80,W=.0102,cl=(v,l,h)=>Math.min(h,Math.max(l,v)),side=()=>st==='klang'||st==='holen',fo=()=>$('lib').classList.contains('fo');
  let x=0,y=0,st='home',M={},anims=[],trans=null,g=null,dragged=false,
  /* Wer die Platten nur geöffnet und noch nicht geblättert hat, kommt mit einem Wisch nach oben direkt zurück */
@@ -901,13 +923,15 @@ const cam=(()=>{
  const pose=(px,py)=>[`translate3d(${-px}px,${-py}px,0)`,`translate3d(${-px}px,${-cl(py,M.yL,M.yT)}px,0)`,Math.max(0,1-Math.abs(px)/M.sx*1.6),`translate3d(0,${M.sr*cl((py-M.yT)/Math.max(1,M.bot-M.yT),0,1)}px,0)`,M.bot-M.yT>24?cl(py/M.yT*2.5-1.5,0,1)*cl(1-Math.abs(px)/M.sx*4,0,1):0,Math.max(0,1-Math.abs(px)/M.sx*1.6)*cl((.95-py/M.yT)*2.5,0,1)];
  /* Titelliste: der Balken zeigt, wo man ist und wie viel noch kommt */
  /* Ein Stück Plattenspieler bleibt am Rand stehen, auch wenn man weit weg schaut: mid bewegt sich nur zwischen yL und yT */
- const show=ms=>{if(calm.matches)ms=0;if(ms!==trans){trans=ms;for(const e of[plane,mid,th])e.style.transition=ms?`transform ${ms}ms linear`:'none';for(const e of[...soft2,now,sb])e.style.transition=ms?`opacity ${ms}ms linear`:'none'}
-  const[p,m,o,t,b,u]=pose(x,y);now.style.opacity=u;plane.style.transform=p;mid.style.transform=m;th.style.transform=t;sb.style.opacity=b;for(const e of soft2)e.style.opacity=o};
+ /* Der Kopf der Titelliste rückt nah an den Play-Knopf. Beim Plattenspieler ist er darum unsichtbar. */
+ const k=py=>cl(py/M.yT*3-.3,0,1);
+ const show=ms=>{if(calm.matches)ms=0;if(ms!==trans){trans=ms;for(const e of[plane,mid,th])e.style.transition=ms?`transform ${ms}ms linear`:'none';for(const e of[...soft2,now,tk,sb])e.style.transition=ms?`opacity ${ms}ms linear`:'none'}
+  const[p,m,o,t,b,u]=pose(x,y);now.style.opacity=u;tk.style.opacity=k(y);plane.style.transform=p;mid.style.transform=m;th.style.transform=t;sb.style.opacity=b;for(const e of soft2)e.style.opacity=o};
  const seen=()=>{const m=new DOMMatrix(getComputedStyle(plane).transform);return{x:-m.e,y:-m.f}};
  const halt=()=>{const s=seen();for(const a of anims){a.onfinish=null;a.cancel()}anims=[];return s};
  /* Bahn vorausrechnen und als Ganzes abspielen */
- const play=(fx,fy,T)=>{app.dataset.st=st;x=fx(1e6);y=fy(1e6);show(0);if(calm.matches||T<20)return settle();const n=Math.ceil(T/16),P=[],Q=[],O=[],B=[],C=[],U=[];for(let i=0;i<=n;i++){const t=T*i/n,[p,m,o,b,c,u]=i===n?pose(x,y):pose(fx(t),fy(t));P.push(p);Q.push(m);O.push(o);B.push(b);C.push(c);U.push(u)}
-  const opt={duration:T,easing:'linear'};anims=[plane.animate({transform:P},opt),mid.animate({transform:Q},opt),...(C.some(c=>c>0)?[th.animate({transform:B},opt),sb.animate({opacity:C},opt)]:[]),...(U.some(u=>u<1)?[now.animate({opacity:U},opt)]:[]),...(O.some(o=>o<1)?soft2.map(e=>e.animate({opacity:O},opt)):[])];
+ const play=(fx,fy,T)=>{app.dataset.st=st;x=fx(1e6);y=fy(1e6);show(0);if(calm.matches||T<20)return settle();const n=Math.ceil(T/16),P=[],Q=[],O=[],B=[],C=[],U=[],K=[];for(let i=0;i<=n;i++){const t=T*i/n,[p,m,o,b,c,u]=i===n?pose(x,y):pose(fx(t),fy(t));P.push(p);Q.push(m);O.push(o);B.push(b);C.push(c);U.push(u);K.push(k(i===n?y:fy(t)))}
+  const opt={duration:T,easing:'linear'};anims=[plane.animate({transform:P},opt),mid.animate({transform:Q},opt),...(C.some(c=>c>0)?[th.animate({transform:B},opt),sb.animate({opacity:C},opt)]:[]),...(K.some(v=>v<1)?[tk.animate({opacity:K},opt)]:[]),...(U.some(u=>u<1)?[now.animate({opacity:U},opt)]:[]),...(O.some(o=>o<1)?soft2.map(e=>e.animate({opacity:O},opt)):[])];
   anims[0].onfinish=()=>{anims=[];measure()}};
  const calmT=(...f)=>{let T=1100;while(T>40&&f.every(([h,e])=>Math.abs(h(T-20)-e)<.4))T-=20;return T};
  const glide=(tx,ty,vx=0,vy=0)=>{const s=halt(),a=spring(s.x,tx,vx,W),b=spring(s.y,ty,vy,W),fx=t=>t>1e5?tx:a(t),fy=t=>t>1e5?ty:b(t);play(fx,fy,calmT([a,tx],[b,ty]))};
@@ -918,8 +942,8 @@ const cam=(()=>{
   play(t=>t>1e5?tx:a(t),fy,Math.max(T,Math.abs(s.x-tx)>.5?calmT([a,tx]):0))};
  const measure=()=>{const hh=$('tk').offsetHeight;document.documentElement.style.setProperty('--th',Math.max(4,hh-14)+'px');const w=app.clientWidth,H=app.clientHeight,r=$('deck').offsetWidth,cs=getComputedStyle($('safe')),top=parseFloat(cs.paddingTop)||0,sb=parseFloat(cs.paddingBottom)||0;
   const sx=Math.min(w,w/2+r/2-42);document.documentElement.style.setProperty('--zw',Math.min(420,sx-36)+'px');
-  const yL=-(H-$('deck').offsetTop-Math.min(110,r*.32)),yT=Math.max(120,$('ctl').offsetTop-top-4);
-  document.documentElement.style.setProperty('--lh',-yL+'px');const bot=Math.max(yT,$('trk').offsetHeight+sb),top0=H-yT+hh,tr=Math.max(40,yT-hh-sb-14),tl=Math.max(24,tr*(yT-hh)/(bot-hh));if(!g){th.style.height=tl+'px';$('sb').style.top=top0+'px';$('sb').style.height=tr+'px'}
+  const yL=-(H-$('deck').offsetTop-Math.min(110,r*.32)),yT=Math.max(120,$('ctl').offsetTop-top-26),G=Math.max(0,H-$('ctl').offsetTop-$('ctl').offsetHeight-22);
+  document.documentElement.style.setProperty('--lh',-yL+'px');document.documentElement.style.setProperty('--g',G+'px');const bot=Math.max(yT,$('trk').offsetHeight+sb-G),see=yT+G-hh,top0=H-see,tr=Math.max(40,see-sb-14),tl=Math.max(24,tr*see/(bot+G-hh));if(!g){th.style.height=tl+'px';$('sb').style.top=top0+'px';$('sb').style.height=tr+'px'}
   M={sx,yL,yT,sr:tr-tl,top:fo()?yL:Math.min(yL,-$('lib').offsetHeight-top-20),bot,l:Math.max(0,$('src').offsetHeight-H),r:Math.max(0,$('snd').offsetHeight-H)};if(!g&&!anims.length)settle()};
  /* Wo die Kamera an ihrem Ort höchstens stehen darf. Sie kann nie zwischen zwei Orten liegen bleiben. */
  const settle=()=>{app.dataset.st=st;x=bx();y=side()?cl(y,0,over()):st==='lib'?cl(y,M.top,M.yL):st==='trk'?cl(y,M.yT,M.bot):0;show(0)};
