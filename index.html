@@ -3,7 +3,7 @@
 <title>Plattenspieler</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="Plattenspieler"><meta name="theme-color" content="#eef0f3"><script>try{const u=JSON.parse(localStorage.getItem("kd-ui")||"{}");document.documentElement.dataset.look=u.look||"";if(u.bar)document.querySelector("[name=theme-color]").content=u.bar}catch{}</script><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Figtree:wght@400;500;600&display=swap">
 <style>
 /* ---------- Darstellung: jeder Modus setzt nur diese Werte ---------- */
 :root{color-scheme:light;--bg:#eef0f3;--ink:#2e3339;--soft:#626a74;--line:#dfe3e8;--hi:#fff;--lo:#c5cbd4b8;--well:#e8ebee;--dot:#c3c9d2;--glow:#e3e6ea;--on:#2e3339;--onink:#fff;--acc:#b9402f;--mark:var(--acc)}
@@ -24,11 +24,15 @@ h2{font-weight:600;letter-spacing:-.01em;line-height:1.2;margin:0;font-size:20px
 #plane{position:absolute;inset:0;will-change:transform}
 #plane>section,#mid{position:absolute}
 #mid{inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;padding:calc(env(safe-area-inset-top) + 20px) 0 calc(env(safe-area-inset-bottom) + 12px);will-change:transform;background:linear-gradient(#0000,var(--bg) 40px)}
-#lib{left:0;right:0;bottom:100%;padding:0 24px 4px;max-width:720px;margin:auto}
+#lib{left:0;right:0;bottom:100%;padding:0 24px;max-width:720px;margin:auto}
 /* Der Kopf der Titelliste gehört zum Plattenspieler und bleibt darum stehen. Die Titel laufen unter seinem Verlauf durch. */
-#tk{position:absolute;left:0;right:0;top:calc(100% - 1px);max-width:560px;margin:auto;padding:4px 24px 18px;background:linear-gradient(var(--bg) calc(100% - 18px),#0000)}#tk:empty{display:none}
+#tk{position:absolute;left:0;right:0;top:calc(100% - 1px - var(--g,0px));max-width:560px;margin:auto;padding:4px 24px 18px;background:linear-gradient(var(--bg) calc(100% - 18px),#0000)}#tk:empty{display:none}
+/* Zurück zum Plattenspieler: ein kleines Zeichen in der freien Ecke, nur wenn man woanders ist */
+#hm{position:absolute;z-index:4;left:6px;top:calc(env(safe-area-inset-top) + 2px);color:var(--soft);opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s}#hm svg{fill:none;stroke:currentColor;stroke-width:1.6;width:24px;height:24px}
+#app:is([data-st=lib],[data-st=trk],[data-st=klang],[data-st=holen]) #hm{opacity:.75;visibility:visible;transition:opacity .4s .25s}#app[data-st=holen] #hm{left:auto;right:6px}
 #tk h2{padding-top:6px;text-wrap:balance}#tk .tools{display:flex;gap:10px;margin:2px -11px 0}#tk .tools button:last-child{margin-left:auto}#tk .ic{position:relative}
-#trk{left:0;right:0;top:100%;padding:var(--th,4px) 24px 24px;max-width:560px;margin:auto}
+#app[data-st=home] #tk{pointer-events:none}
+#trk{left:0;right:0;top:calc(100% - var(--g,0px));padding:var(--th,4px) 24px 24px;max-width:560px;margin:auto}
 #src,#snd{top:0;width:var(--zw);padding:calc(env(safe-area-inset-top) + 34px) 0 40px}
 #src{right:calc(100% + 14px)}#snd{left:calc(100% + 10px)}
 /* ---------- Mitte ---------- */
@@ -59,14 +63,31 @@ input[type=text],input[type=search]{width:100%;height:46px;border:0;border-radiu
 .chips{display:grid;gap:12px;margin:8px 0 0}
 h3{font-size:17px;font-weight:600;margin:28px 0 0}h3:first-child{margin-top:0}.hint{color:var(--soft);font-size:14px;margin:8px 0 0}
 /* Platten zum Blättern: füllen genau den Platz zwischen oberem Rand und Plattenspieler */
-#lib.fo{display:flex;flex-direction:column;height:var(--lh,560px);padding-top:calc(env(safe-area-inset-top) + 6px)}#lib.fo #lg{display:none}
-#fw{isolation:isolate;margin:0 -24px;text-align:center;overflow:clip;cursor:grab;flex:1;min-height:0;display:flex;flex-direction:column}
-#fb{position:relative;flex:1;min-height:0}#fs{position:absolute;inset:0;overflow:clip;isolation:isolate}
-/* Beide Stapel laufen in den Hintergrund aus. Der Verlauf liegt still darüber, nichts wird beim Blättern neu gemalt. */
-#fb::before,#fb::after{content:"";position:absolute;left:0;right:0;top:0;height:var(--f1,0);z-index:2;pointer-events:none;background:linear-gradient(var(--bg) var(--f0,0),#0000)}#fb::after{top:auto;bottom:0;transform:scaleY(-1)}
+#lib.fo{display:flex;flex-direction:column;height:var(--lh,560px);padding-top:calc(env(safe-area-inset-top) + 48px)}#lib.fo #lg{display:none}#lib.sr{min-height:var(--lh,560px);padding-top:calc(env(safe-area-inset-top) + 62px)}
+/* Drei Seiten nebeneinander. Beim Wischen bewegt sich nur #pv, in Ruhe ist nur die offene Seite sichtbar. */
+#pg{margin:0 -24px;flex:1;min-height:0;overflow:clip;cursor:grab}#pv{display:flex;height:100%;will-change:transform}
+.pa{isolation:isolate;flex:0 0 100%;display:flex;flex-direction:column;visibility:hidden}.pa.on,#pv.mv .pa{visibility:visible}
+.bn{position:relative;flex:1;min-height:0}.rl{position:absolute;inset:0;overflow:clip;isolation:isolate}
+/* Beide Enden laufen in den Hintergrund aus. Der Verlauf liegt still darüber, nichts wird beim Blättern neu gemalt. */
+.bn::before,.bn::after{content:"";position:absolute;left:0;right:0;top:0;height:var(--f1,0);z-index:2;pointer-events:none;background:linear-gradient(var(--bg) var(--f0,0),#0000)}.bn::after{top:auto;bottom:0;transform:scaleY(-1)}
 /* Buchstaben am Rand */
-#fz{position:absolute;right:0;top:0;bottom:0;width:34px;z-index:3;display:flex;flex-direction:column;justify-content:center;touch-action:none;cursor:pointer}#fz[hidden]{display:none}
-#fz button{flex:0 1 18px;min-height:0;width:100%;padding:0 11px 0 0;display:flex;align-items:center;justify-content:flex-end;font-size:10px;line-height:1;font-weight:500;color:var(--soft);opacity:.75;transition:transform .18s ease,opacity .18s}#fz .on{color:var(--ink);opacity:1;font-weight:700}#fz.zg .on{transform:translateX(-30px) scale(2.4)}
+.az{position:absolute;right:0;top:0;bottom:0;width:34px;z-index:3;display:flex;flex-direction:column;justify-content:center;touch-action:none;cursor:pointer}
+.az button{flex:0 1 18px;min-height:0;width:100%;padding:0 11px 0 0;display:flex;align-items:center;justify-content:flex-end;font-size:10px;line-height:1;font-weight:500;color:var(--soft);opacity:.75;transition:transform .18s ease,opacity .18s}.az .on{color:var(--ink);opacity:1;font-weight:700}.az.zg .on{transform:translateX(-30px) scale(2.4)}
+/* Fußzeile mit Play-Knopf */
+.cp{flex:none;display:flex;align-items:center;gap:16px;padding:6px 24px 18px;min-height:78px}.cp>div{flex:1}.pb{flex:none;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;color:#fff;background:linear-gradient(145deg,#4a4e54,#24262a);box-shadow:-4px -4px 10px var(--hi),5px 8px 16px var(--lo)}.pb:active{background:linear-gradient(145deg,#2a2c30,#3b3f45)}
+/* Artists: große Namen auf einer Walze */
+.nm{position:absolute;left:0;right:0;top:50%;height:60px;margin-top:-30px;display:grid;place-items:center;text-align:center;white-space:nowrap;font-weight:600;letter-spacing:-.02em;line-height:1.05;will-change:transform;cursor:pointer}
+#wr{flex:none;overflow:clip;padding:4px 0 2px}#wt{display:flex;gap:12px;width:max-content;min-width:100%;padding:0 24px;will-change:transform;transition:opacity .2s}#wt.mv{opacity:0}
+.ab{width:var(--w,112px);flex:none}.ab i{display:block;position:relative;aspect-ratio:1;border-radius:3px;overflow:hidden;background:hsl(var(--h) 48% 50%);box-shadow:3px 5px 10px var(--lo)}.ab i::before{content:"";position:absolute;inset:0;background:var(--p)}.ab i img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.ab small{font-size:12px;color:var(--soft);margin-top:5px;line-height:1.3}
+#wi{font-size:16px;color:var(--soft)}#wi .hint{display:block;min-height:0;padding:2px 0 6px;text-decoration:underline;text-underline-offset:3px}
+/* Playlists: Kassetten. Im Stapel sieht man die Rücken, in der Mitte die Vorderseite. */
+.ks{transform-style:preserve-3d;position:absolute;left:calc(50% - var(--cw)/2);top:calc(50% - var(--s)/2);width:var(--cw);height:var(--s);will-change:transform;cursor:pointer}
+.ks svg{position:absolute;inset:0;width:100%;height:100%;display:block}.ks.dp svg{display:none}
+.ks b{position:absolute;left:0;width:100%;height:var(--d);top:100%;transform-origin:50% 0;transform:rotateX(-90deg);border-radius:4px;background:linear-gradient(#ffffff30,#0000 30%,#0003),#33373c;backface-visibility:hidden;-webkit-backface-visibility:hidden}.ks b.o{top:auto;bottom:100%;transform-origin:50% 100%;transform:rotateX(90deg)}
+.ks b span{position:absolute;inset:3px 4%;border-radius:2px;background:linear-gradient(90deg,var(--c) 0 12px,#f6f1e4 12px);color:#26313d;font:600 17px/1 Caveat,cursive;padding:0 8px 0 22px;display:flex;align-items:center;white-space:nowrap;overflow:hidden}
+#kn{font-size:22px;font-weight:600}#ka{font-size:16px;color:var(--soft)}#kn,#ka{display:block}
+/* Ordner */
+.dr{display:flex;align-items:center;gap:12px;width:100%}.dr>:first-child{flex:1}.dr b{font-size:17px;font-weight:600}.dr span:last-child{color:var(--soft);font-size:14px}#dirs{margin-top:20px}#dirs:empty{display:none}
 /* Jede Hülle und jede Platte ist eine fertige Ebene. Beim Blättern werden sie nur verschoben, nie neu gemalt. */
 .fl{transform-style:preserve-3d;cursor:pointer;position:absolute;left:calc(50% - var(--s)/2);top:calc(50% - var(--s)/2);width:var(--s);height:var(--s);will-change:transform}
 .fl i{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .25s ease}.fl i u{position:absolute;inset:0;border-radius:2px;overflow:hidden;background:hsl(var(--h) 48% 50%)}
@@ -77,9 +98,10 @@ h3{font-size:17px;font-weight:600;margin:28px 0 0}h3:first-child{margin-top:0}.h
 /* Die Platte steckt unsichtbar in der Hülle und rollt erst heraus, wenn eine Hülle kurz in der Mitte liegt */
 .vy{position:absolute;inset:3%;border-radius:50%;background:radial-gradient(circle closest-side,var(--sp,hsl(var(--h) 40% 38%)) 40%,#0000 41%);transform:translateZ(calc(var(--d)/-2));visibility:hidden;transition:transform .25s ease,visibility 0s .25s}
 .vy img{position:absolute;inset:32%;width:36%;height:36%;border-radius:50%;object-fit:cover}.vy::after{content:"";position:absolute;inset:0;background:var(--vinyl) 0 0/100% 100%}
-.fl.out i{transform:translateX(-14%);transition:transform .8s cubic-bezier(.3,.1,.2,1)}.fl.out .vy{visibility:visible;transform:translate3d(24%,0,calc(var(--d)/-2)) rotate(46deg);transition:transform .8s cubic-bezier(.3,.1,.2,1)}
-/* Suche: liegt hinter dem Symbol und schiebt sich über die Wörter */
-#lb{position:relative;display:flex;align-items:center;justify-content:space-between;margin-top:8px;flex:none}#lw{gap:clamp(10px,3.8vw,22px);transition:opacity .2s}#lw button{font-size:clamp(15px,4.2vw,17px)}#si{margin-right:-10px;color:var(--ink)}#si svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.fl.out i{transform:translateX(-15%);transition:transform .8s cubic-bezier(.3,.1,.2,1)}.fl.out .vy{visibility:visible;transform:translate3d(19%,0,calc(var(--d)/-2)) rotate(46deg);transition:transform .8s cubic-bezier(.3,.1,.2,1)}
+/* Kopfzeile der Bibliothek: sagt, welche Seite offen ist. Die Suche liegt hinter der Lupe und schiebt sich über die Wörter. */
+#lb{position:absolute;z-index:4;left:52px;right:6px;top:calc(env(safe-area-inset-top) + 2px);height:44px;max-width:720px;opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s}#app[data-st=lib] #lb{opacity:1;visibility:visible;transition:opacity .4s .25s}
+#lw{position:absolute;inset:0 44px 0 0;justify-content:center;gap:0;transition:opacity .2s}#lw button{font-size:14px;padding:0 10px;transition:color .25s}#si{position:absolute;right:0;top:0;color:var(--soft)}#si svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 #lb #sq{position:absolute;left:0;top:0;height:44px;width:calc(100% - 44px);clip-path:inset(0 0 0 100% round 14px);opacity:0;pointer-events:none;transition:clip-path .3s ease,opacity .15s}
 #lb.so #sq{clip-path:inset(0 0 0 0% round 14px);opacity:1;pointer-events:auto}#lb.so #lw{opacity:0;pointer-events:none}
 #sq::-webkit-search-cancel-button{display:none}
@@ -88,7 +110,7 @@ h3{font-size:17px;font-weight:600;margin:28px 0 0}h3:first-child{margin-top:0}.h
 #sb i{position:absolute;left:0;top:0;width:4px;border-radius:2px;background:color-mix(in srgb,var(--soft) 65%,var(--dot));will-change:transform}
 /* Hell und Dunkel: das ganze Bild blendet auf einmal um */
 ::view-transition{pointer-events:none}::view-transition-old(root),::view-transition-new(root){animation-duration:.45s}
-#fc3{display:block;width:100%;padding:0 32px;text-align:center;min-height:50px;flex:none}#fn,#fa{display:block}#fn{font-size:19px;font-weight:600}#fa{font-size:15px;color:var(--soft)}#fa .cd{display:inline-block;vertical-align:-2px;margin-left:7px}
+#fc3{display:block;width:100%;padding:0 32px;text-align:center;min-height:50px;flex:none}#fn,#fa{display:block}#fn{font-size:22px;font-weight:600}#fa{font-size:16px;color:var(--soft)}#fa .cd{display:inline-block;vertical-align:-2px;margin-left:7px}
 .grid{display:flex;flex-wrap:wrap-reverse;gap:16px 12px}.grid.dn{flex-wrap:wrap}
 .cv{width:calc((100% - 24px)/3);min-height:0}@media(min-width:600px){.cv{width:calc((100% - 60px)/6)}}
 .cv i{position:relative;display:grid;place-items:center;aspect-ratio:1;border-radius:16px;overflow:hidden;background:hsl(var(--h) 48% 50%);color:#ffffffe0;box-shadow:4px 6px 12px var(--lo);margin-bottom:7px}
@@ -116,7 +138,7 @@ ul{list-style:none;margin:0;padding:0}li{border-bottom:1px solid var(--line)}li>
 #bar{position:fixed;top:0;left:0;right:0;height:14px;background:var(--bg);z-index:8;pointer-events:none}
 dialog{border:0;padding:20px;border-radius:26px;background:var(--bg);color:var(--ink);width:min(420px,calc(100vw - 24px));max-height:88dvh;overflow:auto}
 #toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 28px);transform:translateX(-50%);background:var(--on);color:var(--onink);padding:12px 16px;border-radius:18px;width:max-content;max-width:calc(100vw - 32px);z-index:9}
-@media(prefers-reduced-motion:reduce){.disc{animation-duration:8s}#arm,#lb #sq,#lw,.fl i,.vy{transition:none}}
+@media(prefers-reduced-motion:reduce){#pv,#wt{transition:none!important}.disc{animation-duration:8s}#arm,#lb #sq,#lw,.fl i,.vy{transition:none}}
 </style></head><body><div id="safe"></div>
 <svg hidden><defs>
 <symbol id="s-play" viewBox="0 0 24 24"><path d="M7 4.5v15a1 1 0 0 0 1.5.9l12-7.5a1 1 0 0 0 0-1.8l-12-7.5A1 1 0 0 0 7 4.5z"/></symbol>
@@ -140,6 +162,8 @@ dialog{border:0;padding:20px;border-radius:26px;background:var(--bg);color:var(-
 <input type="file" id="fDir" webkitdirectory multiple hidden><input type="file" id="fFiles" multiple accept=".mp3,.m4a,.aac,.wav,.flac,audio/*" hidden>
 <div id="prog" hidden role="status"><span id="pt"></span><div class="meter"><i id="pb"></i></div></div>
 <h3>Speicherplatz</h3><div class="meter"><i id="sm"></i></div><p class="hint" id="store"></p>
+<h3>Sprache</h3><div class="chips" id="lang" style="grid-template-columns:1fr 1fr"></div>
+<div id="dirs"></div>
 <h3>Auf dem iPhone</h3><div id="have"></div>
 <p class="hint" id="how"></p><button class="hint" id="wipe" style="text-decoration:underline;text-underline-offset:3px">Ganze Bibliothek leeren</button><div class="opts" id="wh"></div>
 <p class="hint"><a href="alt/" style="color:inherit">Zum alten Player</a></p>
@@ -152,7 +176,6 @@ dialog{border:0;padding:20px;border-radius:26px;background:var(--bg);color:var(-
 <h3>Tonhöhe</h3><div class="chips" id="kc" style="grid-template-columns:1fr 1fr"></div>
 <h3>Sleep-Timer</h3><div class="chips" id="sl" style="grid-template-columns:repeat(4,1fr)"></div>
 <h3>Darstellung</h3><div class="chips" id="look" style="grid-template-columns:repeat(3,1fr)"></div>
-<h3>Sprache</h3><div class="chips" id="lang" style="grid-template-columns:1fr 1fr"></div>
 </section>
 <section id="trk" aria-label="Titelliste"></section>
 </div>
@@ -164,6 +187,8 @@ dialog{border:0;padding:20px;border-radius:26px;background:var(--bg);color:var(-
 <button class="ic" id="next" aria-label="Weiter"><svg class="i"><use href="#s-next"/></svg></button></div>
 <div id="tk"></div>
 </section>
+<div id="lb" hidden><div class="words" id="lw"></div><input type="search" id="sq" placeholder="Suchen" aria-label="Suchen" autocomplete="off" tabindex="-1"><button class="ic" id="si"></button></div>
+<button class="ic" id="hm" aria-label="Zum Plattenspieler"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.600"/><path d="M12 6.200a5.800 5.800 0 0 1 5.800 5.800" stroke-linecap="round"/></svg></button>
 <div id="sb" aria-hidden="true"><i></i></div>
 </div>
 <dialog id="dlg"></dialog><div id="toast" role="status" hidden></div>
@@ -273,7 +298,7 @@ try{Object.assign(S,JSON.parse(localStorage.getItem('kd')||'{}'))}catch{}
 const ui={look:'',lang:'de',rec:[]};try{Object.assign(ui,JSON.parse(localStorage.getItem('kd-ui')||'{}'))}catch{}
 const saveUi=()=>{if(!demo)try{localStorage.setItem('kd-ui',JSON.stringify(ui))}catch{}};
 /* say('Text') oder say`Text mit ${Wert}` liefert den Text in der gewählten Sprache */
-const EN={"Google Drive": "Google Drive", "Vom iPhone": "From iPhone", "Ordner importieren": "Import folder", "Dateien wählen": "Choose files", "Speicherplatz": "Storage", "Auf dem iPhone": "On your iPhone", "Ganze Bibliothek leeren": "Clear entire library", "Zum alten Player": "To the old player", "Tempo": "Speed", "Stärke": "Amount", "Effekt": "Effect", "Klangfarbe": "Tone", "Tonhöhe": "Pitch", "Sleep-Timer": "Sleep timer", "Darstellung": "Appearance", "Sprache": "Language", "Musik holen": "Get music", "Mit Beispielen testen": "Try with samples", "Warteschlange": "Queue", "Buchstaben": "Letters", "Bibliothek": "Library", "Klang": "Sound", "Titelliste": "Track list", "Plattenspieler": "Record player", "Zurück": "Previous", "Weiter": "Next", "Position": "Position", "Nur in Drive": "Only in Drive", "Platten": "Records", "Künstler": "Artists", "Playlists": "Playlists", "Ordner": "Folders", "Aus": "Off", "Weich": "Soft", "Raum": "Room", "Halle": "Hall", "Traum": "Dream", "Vinyl": "Vinyl", "Kassette": "Cassette", "Nebenan": "Next door", "Weiß": "White", "Nacht": "Night", "Farbe": "Colour", "Nimmt die harten Höhen weg.": "Takes the edge off the highs.", "Kurzer Hall wie in einem Zimmer.": "Short reverb, like in a room.", "Langer, weiter Hall.": "Long, wide reverb.", "Gedämpft mit viel Hall.": "Muffled with lots of reverb.", "Keine Musikdateien gefunden.": "No music files found.", "Noch nichts gespeichert": "Nothing saved yet", "Tippe auf Play, um zu starten.": "Tap play to start.", "Der Effekt geht bei diesem Titel nicht. Er läuft ohne.": "The effect doesn’t work with this track. Playing without it.", "Dieser Titel startet nicht": "This track won’t start", "Wiedergabeweg auf diesem Gerät: ": "Playback method on this device: ", "Dieser Titel wurde nicht richtig gespeichert. Importiere ihn bitte noch einmal.": "This track wasn’t saved properly. Please import it again.", "Ende der Warteschlange.": "End of the queue.", "Wiedergabe nicht möglich.": "Playback isn’t possible.", "Noch keine Platte drauf": "No record on yet", "Lädt aus Drive …": "Loading from Drive …", "Pause": "Pause", "Abspielen": "Play", " Bei gesperrtem Bildschirm kann die Musik mit Effekt stoppen.": " With an effect, music may stop when the screen is locked.", "Wie Vinyl": "Like vinyl", "Gehalten": "Kept", "Suche schließen": "Close search", "Suchen": "Search", "Favoriten": "Favourites", "Alle Titel": "All tracks", "Neue Playlist": "New playlist", "Hier ist noch nichts drin.": "Nothing in here yet.", "Playlist": "Playlist", "Platte": "record", "Sammlung": "collection", "Vom iPhone entfernen": "Remove from iPhone", "Wirklich entfernen? Das Original bleibt.": "Really remove? The original stays.", "Name": "Name", "Konnte nicht gespeichert werden.": "Couldn’t be saved.", "Zu Playlist hinzufügen": "Add to playlist", "Neue Playlist …": "New playlist …", "Kommt als Nächstes.": "Playing next.", "An die Warteschlange angehängt.": "Added to the queue.", "Aus der Warteschlange nehmen": "Remove from queue", "Als Nächstes spielen": "Play next", "Ans Ende der Warteschlange": "Add to end of queue", "Zu Playlist hinzufügen …": "Add to playlist …", "Aus Favoriten nehmen": "Remove from favourites", "Zu Favoriten": "Add to favourites", "Nach oben": "Move up", "Nach unten": "Move down", "Aus dieser Playlist nehmen": "Remove from this playlist", "Titelinfos bearbeiten …": "Edit track info …", "Titelinfos": "Track info", "Titel": "Title", "Interpret": "Artist", "Album": "Album", "Aus dem Player löschen": "Delete from player", "Wirklich löschen? Das Original bleibt.": "Really delete? The original stays.", "Umbenennen …": "Rename …", "Playlist umbenennen": "Rename playlist", "Playlist löschen": "Delete playlist", "Wirklich löschen? Die Titel bleiben.": "Really delete? The tracks stay.", "Alle zu Playlist hinzufügen …": "Add all to playlist …", "Wirklich löschen? Die Originale bleiben.": "Really delete? The originals stay.", "Bibliothek leeren": "Clear library", "Alle Titel löschen": "Delete all tracks", "Wirklich alle löschen? Originale bleiben.": "Really delete all? Originals stay.", "Kein Internet.": "No internet.", "Google antwortet gerade nicht.": "Google isn’t responding right now.", "Google antwortet nicht wie erwartet. Läuft das Skript noch?": "Unexpected answer from Google. Is the script still running?", "Der Verbindungscode passt nicht mehr zum Google-Skript.": "The connection code no longer matches the Google script.", "Google meldet: ": "Google says: ", "kein Zugang": "no access", "Kein Internet. Dieser Titel liegt nur in Drive.": "No internet. This track is only in Drive.", "Google Drive ist gerade nicht erreichbar.": "Google Drive can’t be reached right now.", "Diese Datei gibt es in Drive nicht mehr.": "This file is no longer in Drive.", "Google Drive lässt gerade keine weiteren Abrufe zu. Versuch es später noch einmal.": "Google Drive isn’t allowing more requests right now. Try again later.", "Google Drive meldet Fehler ": "Google Drive reports error ", "Der Abgleich ging schief.": "Syncing failed.", "Der Titel kam nicht vollständig an.": "The track didn’t arrive completely.", "Die Verbindung zu Drive ist abgerissen.": "The connection to Drive was lost.", "Dieser Titel ließ sich nicht aus Drive laden.": "This track couldn’t be loaded from Drive.", "Der Speicher ist voll.": "Storage is full.", "Ein Titel ließ sich nicht laden.": "A track couldn’t be loaded.", "Der Titel ist auf dem iPhone.": "The track is on your iPhone.", "Wird geladen. Lass den Player so lange offen.": "Downloading. Keep the player open until it’s done.", "Wirklich entfernen? In Drive bleibt es.": "Really remove? It stays in Drive.", "Verbunden. Deine Musik aus Drive steht jetzt in der Bibliothek.": "Connected. Your music from Drive is now in the library.", "Die Verbindung ging schief.": "Connecting failed.", " Gleicht ab …": " Syncing …", "Das ist kein gültiger Verbindungscode.": "That isn’t a valid connection code.", "Dieser Browser lässt den Player nichts speichern. Öffne ihn in Safari, nicht im privaten Modus.": "This browser won’t let the player save anything. Open it in Safari, not in private mode.", "Importiere {0} von {1}: {2}": "Importing {0} of {1}: {2}", "Der Speicher ist voll. {0} Titel wurden noch importiert.": "Storage is full. {0} track(s) were still imported.", "{0} neue Titel importiert": "{0} new track(s) imported", ", {0} waren schon da": ", {0} already here", ", {0} nicht lesbar": ", {0} unreadable", "{0} Titel, {1} belegt": "{0} track(s), {1} used", ". Laut Browser noch etwa {0} frei": ". The browser reports about {0} free", "Bitte schick mir einen Screenshot davon:": "Please send me a screenshot of this:", "{0} von {1}": "{0} of {1}", "Pause in {0} Minuten.": "Pausing in {0} minutes.", "{0} Titel": "{0} track(s)", "Optionen für {0}": "Options for {0}", "Nichts gefunden.": "Nothing found.", "Alle zeigen": "Show all", "Hier stehen deine Platten, sobald Musik da ist.": "Your records will be here once there’s music.", "Hier liegt die Titelliste der Platte, die gerade aufliegt.": "The track list of the current record will be here.", "Favorit": "Favourite", "Zufall": "Shuffle", "Wiederholen: aus": "Repeat: off", "Wiederholen: alle": "Repeat: all", "Wiederholen: ein Titel": "Repeat: one track", "Weitere anzeigen": "Show more", "Optionen für diese {0}": "Options for this {0}", "Abbrechen": "Cancel", "Schließen": "Close", "Speichern": "Save", "Playlist „{0}“ angelegt.": "Playlist “{0}” created.", "Zu „{0}“ hinzugefügt.": "Added to “{0}”.", "Platte aus dem Player löschen": "Delete record from player", "Ordner aus dem Player löschen": "Delete folder from player", "{0} von {1} Titeln sind auf dem iPhone.": "{0} of {1} tracks are on your iPhone.", "Angehalten. {0} von {1} Titeln sind auf dem iPhone.": "Stopped. {0} of {1} tracks are on your iPhone.", "{0} Titel sind auf dem iPhone.": "{0} tracks are on your iPhone.", "Aufs iPhone laden ({0})": "Download to iPhone ({0})", "Verbinde …": "Connecting …", "Spiel deine Musik direkt aus Drive und lade nur das aufs iPhone, was du offline hören willst.": "Play your music straight from Drive and only download what you want to hear offline.", "Mit meinem Drive verbinden": "Connect to my Drive", "Verbindungscode": "Connection code", "Verbinden": "Connect", "Den Code bekommst du auf der <a href=\"drive-test.html\" style=\"color:inherit\">Drive-Testseite</a> unter „Verbindungscode kopieren“.": "You get the code on the <a href=\"drive-test.html\" style=\"color:inherit\">Drive test page</a> (in German) under “Verbindungscode kopieren”.", "Deine Musik wird gelesen …": "Reading your music …", "{0} Titel in Drive, {1} davon auf dem iPhone.": "{0} track(s) in Drive, {1} of them on your iPhone.", "Lädt aufs iPhone: {0} von {1} fertig": "Downloading to iPhone: {0} of {1} done", "Anhalten": "Stop", "Neu abgleichen": "Sync again", "Wirklich trennen?": "Really disconnect?", "Trennen": "Disconnect"};
+const EN={"Google Drive": "Google Drive", "Vom iPhone": "From iPhone", "Ordner importieren": "Import folder", "Dateien wählen": "Choose files", "Speicherplatz": "Storage", "Auf dem iPhone": "On your iPhone", "Ganze Bibliothek leeren": "Clear entire library", "Zum alten Player": "To the old player", "Tempo": "Speed", "Stärke": "Amount", "Effekt": "Effect", "Klangfarbe": "Tone", "Tonhöhe": "Pitch", "Sleep-Timer": "Sleep timer", "Darstellung": "Appearance", "Sprache": "Language", "Musik holen": "Get music", "Mit Beispielen testen": "Try with samples", "Warteschlange": "Queue", "Buchstaben": "Letters", "Zum Plattenspieler": "Back to the record player", "Bibliothek": "Library", "Klang": "Sound", "Titelliste": "Track list", "Plattenspieler": "Record player", "Zurück": "Previous", "Weiter": "Next", "Position": "Position", "Nur in Drive": "Only in Drive", "Alben": "Albums", "Artists": "Artists", "1 Album": "1 album", "{0} Alben": "{0} albums", "{0} Std. {1}": "{0} hr {1}", "{0} Min.": "{0} min", "Antippen und benennen": "Tap to name it", "Playlists": "Playlists", "Ordner": "Folders", "Aus": "Off", "Weich": "Soft", "Raum": "Room", "Halle": "Hall", "Traum": "Dream", "Vinyl": "Vinyl", "Kassette": "Cassette", "Nebenan": "Next door", "Weiß": "White", "Nacht": "Night", "Farbe": "Colour", "Nimmt die harten Höhen weg.": "Takes the edge off the highs.", "Kurzer Hall wie in einem Zimmer.": "Short reverb, like in a room.", "Langer, weiter Hall.": "Long, wide reverb.", "Gedämpft mit viel Hall.": "Muffled with lots of reverb.", "Keine Musikdateien gefunden.": "No music files found.", "Noch nichts gespeichert": "Nothing saved yet", "Tippe auf Play, um zu starten.": "Tap play to start.", "Der Effekt geht bei diesem Titel nicht. Er läuft ohne.": "The effect doesn’t work with this track. Playing without it.", "Dieser Titel startet nicht": "This track won’t start", "Wiedergabeweg auf diesem Gerät: ": "Playback method on this device: ", "Dieser Titel wurde nicht richtig gespeichert. Importiere ihn bitte noch einmal.": "This track wasn’t saved properly. Please import it again.", "Ende der Warteschlange.": "End of the queue.", "Wiedergabe nicht möglich.": "Playback isn’t possible.", "Noch keine Platte drauf": "No record on yet", "Lädt aus Drive …": "Loading from Drive …", "Pause": "Pause", "Abspielen": "Play", " Bei gesperrtem Bildschirm kann die Musik mit Effekt stoppen.": " With an effect, music may stop when the screen is locked.", "Wie Vinyl": "Like vinyl", "Gehalten": "Kept", "Suche schließen": "Close search", "Suchen": "Search", "Favoriten": "Favourites", "Alle Titel": "All tracks", "Neue Playlist": "New playlist", "Hier ist noch nichts drin.": "Nothing in here yet.", "Playlist": "Playlist", "Platte": "record", "Sammlung": "collection", "Vom iPhone entfernen": "Remove from iPhone", "Wirklich entfernen? Das Original bleibt.": "Really remove? The original stays.", "Name": "Name", "Konnte nicht gespeichert werden.": "Couldn’t be saved.", "Zu Playlist hinzufügen": "Add to playlist", "Neue Playlist …": "New playlist …", "Kommt als Nächstes.": "Playing next.", "An die Warteschlange angehängt.": "Added to the queue.", "Aus der Warteschlange nehmen": "Remove from queue", "Als Nächstes spielen": "Play next", "Ans Ende der Warteschlange": "Add to end of queue", "Zu Playlist hinzufügen …": "Add to playlist …", "Aus Favoriten nehmen": "Remove from favourites", "Zu Favoriten": "Add to favourites", "Nach oben": "Move up", "Nach unten": "Move down", "Aus dieser Playlist nehmen": "Remove from this playlist", "Titelinfos bearbeiten …": "Edit track info …", "Titelinfos": "Track info", "Titel": "Title", "Interpret": "Artist", "Album": "Album", "Aus dem Player löschen": "Delete from player", "Wirklich löschen? Das Original bleibt.": "Really delete? The original stays.", "Umbenennen …": "Rename …", "Playlist umbenennen": "Rename playlist", "Playlist löschen": "Delete playlist", "Wirklich löschen? Die Titel bleiben.": "Really delete? The tracks stay.", "Alle zu Playlist hinzufügen …": "Add all to playlist …", "Wirklich löschen? Die Originale bleiben.": "Really delete? The originals stay.", "Bibliothek leeren": "Clear library", "Alle Titel löschen": "Delete all tracks", "Wirklich alle löschen? Originale bleiben.": "Really delete all? Originals stay.", "Kein Internet.": "No internet.", "Google antwortet gerade nicht.": "Google isn’t responding right now.", "Google antwortet nicht wie erwartet. Läuft das Skript noch?": "Unexpected answer from Google. Is the script still running?", "Der Verbindungscode passt nicht mehr zum Google-Skript.": "The connection code no longer matches the Google script.", "Google meldet: ": "Google says: ", "kein Zugang": "no access", "Kein Internet. Dieser Titel liegt nur in Drive.": "No internet. This track is only in Drive.", "Google Drive ist gerade nicht erreichbar.": "Google Drive can’t be reached right now.", "Diese Datei gibt es in Drive nicht mehr.": "This file is no longer in Drive.", "Google Drive lässt gerade keine weiteren Abrufe zu. Versuch es später noch einmal.": "Google Drive isn’t allowing more requests right now. Try again later.", "Google Drive meldet Fehler ": "Google Drive reports error ", "Der Abgleich ging schief.": "Syncing failed.", "Der Titel kam nicht vollständig an.": "The track didn’t arrive completely.", "Die Verbindung zu Drive ist abgerissen.": "The connection to Drive was lost.", "Dieser Titel ließ sich nicht aus Drive laden.": "This track couldn’t be loaded from Drive.", "Der Speicher ist voll.": "Storage is full.", "Ein Titel ließ sich nicht laden.": "A track couldn’t be loaded.", "Der Titel ist auf dem iPhone.": "The track is on your iPhone.", "Wird geladen. Lass den Player so lange offen.": "Downloading. Keep the player open until it’s done.", "Wirklich entfernen? In Drive bleibt es.": "Really remove? It stays in Drive.", "Verbunden. Deine Musik aus Drive steht jetzt in der Bibliothek.": "Connected. Your music from Drive is now in the library.", "Die Verbindung ging schief.": "Connecting failed.", " Gleicht ab …": " Syncing …", "Das ist kein gültiger Verbindungscode.": "That isn’t a valid connection code.", "Dieser Browser lässt den Player nichts speichern. Öffne ihn in Safari, nicht im privaten Modus.": "This browser won’t let the player save anything. Open it in Safari, not in private mode.", "Importiere {0} von {1}: {2}": "Importing {0} of {1}: {2}", "Der Speicher ist voll. {0} Titel wurden noch importiert.": "Storage is full. {0} track(s) were still imported.", "{0} neue Titel importiert": "{0} new track(s) imported", ", {0} waren schon da": ", {0} already here", ", {0} nicht lesbar": ", {0} unreadable", "{0} Titel, {1} belegt": "{0} track(s), {1} used", ". Laut Browser noch etwa {0} frei": ". The browser reports about {0} free", "Bitte schick mir einen Screenshot davon:": "Please send me a screenshot of this:", "{0} von {1}": "{0} of {1}", "Pause in {0} Minuten.": "Pausing in {0} minutes.", "{0} Titel": "{0} track(s)", "Optionen für {0}": "Options for {0}", "Nichts gefunden.": "Nothing found.", "Hier stehen deine Platten, sobald Musik da ist.": "Your records will be here once there’s music.", "Hier liegt die Titelliste der Platte, die gerade aufliegt.": "The track list of the current record will be here.", "Favorit": "Favourite", "Zufall": "Shuffle", "Wiederholen: aus": "Repeat: off", "Wiederholen: alle": "Repeat: all", "Wiederholen: ein Titel": "Repeat: one track", "Weitere anzeigen": "Show more", "Optionen für diese {0}": "Options for this {0}", "Abbrechen": "Cancel", "Schließen": "Close", "Speichern": "Save", "Playlist „{0}“ angelegt.": "Playlist “{0}” created.", "Zu „{0}“ hinzugefügt.": "Added to “{0}”.", "Platte aus dem Player löschen": "Delete record from player", "Ordner aus dem Player löschen": "Delete folder from player", "{0} von {1} Titeln sind auf dem iPhone.": "{0} of {1} tracks are on your iPhone.", "Angehalten. {0} von {1} Titeln sind auf dem iPhone.": "Stopped. {0} of {1} tracks are on your iPhone.", "{0} Titel sind auf dem iPhone.": "{0} tracks are on your iPhone.", "Aufs iPhone laden ({0})": "Download to iPhone ({0})", "Verbinde …": "Connecting …", "Spiel deine Musik direkt aus Drive und lade nur das aufs iPhone, was du offline hören willst.": "Play your music straight from Drive and only download what you want to hear offline.", "Mit meinem Drive verbinden": "Connect to my Drive", "Verbindungscode": "Connection code", "Verbinden": "Connect", "Den Code bekommst du auf der <a href=\"drive-test.html\" style=\"color:inherit\">Drive-Testseite</a> unter „Verbindungscode kopieren“.": "You get the code on the <a href=\"drive-test.html\" style=\"color:inherit\">Drive test page</a> (in German) under “Verbindungscode kopieren”.", "Deine Musik wird gelesen …": "Reading your music …", "{0} Titel in Drive, {1} davon auf dem iPhone.": "{0} track(s) in Drive, {1} of them on your iPhone.", "Lädt aufs iPhone: {0} von {1} fertig": "Downloading to iPhone: {0} of {1} done", "Anhalten": "Stop", "Neu abgleichen": "Sync again", "Wirklich trennen?": "Really disconnect?", "Trennen": "Disconnect"};
 const say=(t,...v)=>{let k=typeof t==='string'?t:t.reduce((a,x,i)=>a+'{'+(i-1)+'}'+x);if(ui.lang==='en'){const e=EN[k];if(e!=null)k=e.replace(/^(\D*)\{0\}(.*?)\(s\)/,(m,a,b)=>a+'{0}'+b+(v[0]===1?'':'s'))}return v.length?k.replace(/\{(\d)\}/g,(m,i)=>v[i]):k};
 const dec=x=>ui.lang==='en'?x:x.replace('.',',');
 /* Feste Texte der Seite: einmal einsammeln, dann beim Umschalten tauschen */
@@ -586,99 +611,145 @@ const sty=k=>`--h:${hue(k)};--p:${PAT[hue(k+'x')%4]}`;
 const only=g=>g.c===g.n?' cl':'',tile=(k,name,sub,o={})=>`<button class="cv ${o.cls||''}" data-k="${esc(k)}" style="${sty(name)}"><i ${o.art?`data-art="${esc(o.art)}"`:''}>${o.icon?ic(o.icon):''}</i><b class="t">${esc(name)}</b><small class="t">${esc(sub||'')}</small></button>`;
 const thumbs=new Map(),tio=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){tio.unobserve(e.target);cover(e.target.dataset.art).then(u=>{if(u&&!e.target.querySelector('img')){const m=new Image();m.alt='';m.src=u;e.target.append(m)}}).catch(()=>{})}},{root:$('app'),rootMargin:'400px'});
 const paintIn=(id,h)=>{const e=$(id);if(e._h===h)return;e._h=h;e.innerHTML=h;for(const n of e.querySelectorAll('[data-art]'))tio.observe(n)};
-const groups=key=>{const m=new Map();for(const t of tracks.values()){const k=t[key];if(!k)continue;const g=m.get(k)||{k,n:0,art:'',artist:t.artist};g.n++;if(t.cloud)g.c=(g.c||0)+1;if(t.art&&!g.art)g.art=t.id;m.set(k,g)}return[...m.values()].sort((x,y)=>col.compare(x.k,y.k))};
+const groups=key=>{const m=new Map();for(const t of tracks.values()){const k=t[key];if(!k)continue;const g=m.get(k)||{k,n:0,art:'',artist:t.artist};g.n++;if(t.art&&!g.art)g.art=t.id;m.set(k,g)}return[...m.values()].sort((x,y)=>col.compare(x.k,y.k))};
 const row=(t,n)=>`<li class="${t.id===S.q[S.i]&&(view.tab!=='q'||n===S.i)?'cur':''}"><div><button class="go" data-a="play" data-id="${esc(t.id)}" data-n="${n}"><span><b class="t">${esc(t.title)}</b>${view.tab==='r'?'':`<small class="t">${esc([t.artist,disc(t)].filter(Boolean).join(' · '))}</small>`}</span>${t.cloud?'<svg class="i cd" role="img" aria-label="'+say('Nur in Drive')+'"><use href="#s-cloud"/></svg>':''}<time>${t.dur?fmt(t.dur):''}</time></button><button class="ic" data-a="menu" data-id="${esc(t.id)}" data-n="${n}" aria-label="${say`Optionen für ${esc(t.title)}`}">${ic('more')}</button></div></li>`;
 /* Bibliothek: wächst vom Plattenspieler aus nach oben */
-let lib='p',artist=null;const WORDS=[['p',"Platten"],['k',"Künstler"],['l',"Playlists"],['d',"Ordner"]];
-$('lib').innerHTML='<div id="lg"></div><div id="lr"></div><div id="fw"><div id="fb"><div id="fs"></div><div id="fz"></div></div><button id="fc3"><span class="ln" id="fn"></span><span class="ln" id="fa"></span></button></div><div class="opts" id="lh"></div><div id="lb"><div class="words" id="lw"></div><input type="search" id="sq" placeholder="Suchen" aria-label="Suchen" autocomplete="off" tabindex="-1"><button class="ic" id="si"></button></div>';
+let lib='p';const WORDS=[['p',"Alben"],['k',"Artists"],['l',"Playlists"]];
+$('lib').innerHTML=`<div id="lg"></div><div id="lr"></div><div id="pg"><div id="pv">
+<div class="pa" id="fw"><div class="bn" id="fb"><div class="rl" id="fs"></div><div class="az" id="fz"></div></div><button id="fc3"><span class="ln" id="fn"></span><span class="ln" id="fa"></span></button></div>
+<div class="pa" id="wp"><div class="bn" id="wb"><div class="rl" id="ws"></div><div class="az" id="wz"></div></div><div id="wr"><div id="wt"></div></div><div class="cp"><div id="wi"></div><button class="pb" id="wx">${ic('play')}</button></div></div>
+<div class="pa" id="kp"><div class="bn" id="kb"><div class="rl" id="ks"></div></div><div class="cp"><div><span class="ln" id="kn"></span><span class="ln" id="ka"></span></div><button class="pb" id="kx">${ic('play')}</button></div></div>
+</div></div><div class="opts" id="lh"></div>`;
 /* Das Suchfeld fährt erst beim Tippen auf die Lupe aus */
 function seekBox(on,quiet){$('lb').classList.toggle('so',on);$('sq').tabIndex=on?0:-1;$('sq').placeholder=say('Suchen');$('sq').setAttribute('aria-label',say('Suchen'));$('si').setAttribute('aria-label',on?say('Suche schließen'):say('Suchen'));$('si').innerHTML=`<svg class="i" viewBox="0 0 24 24"><path d="${on?'M6 6l12 12M18 6L6 18':'M10.500 4.500a6 6 0 1 0 0 12a6 6 0 1 0 0-12M15 15l5 5'}"/></svg>`;
  if(quiet)return;if(on)$('sq').focus();else{$('sq').blur();if(search||$('sq').value){search=$('sq').value='';renderLib()}}}
 let wasOpen=false;$('si').onpointerdown=()=>{wasOpen=$('lb').classList.contains('so')};$('si').onclick=e=>{seekBox(e.detail?!wasOpen:!$('lb').classList.contains('so'));cam.to('lib')};
 seekBox(false);
 const discTile=d=>tile(d.k,d.k,d.artist||count(d.n),{art:d.art,cls:only(d)});
-function renderLib(){const q=search.toLowerCase(),f=d=>!q||(d.k+' '+(d.artist||'')).toLowerCase().includes(q);let a='',r='';const fl=!q&&lib==='p'&&!!dk.length;$('fw').hidden=!fl;$('lib').classList.toggle('fo',fl);
+/* Drei Seiten nebeneinander: Alben, Artists, Playlists. Bei der Suche liegt stattdessen die Trefferliste da. */
+function renderLib(){const q=search.toLowerCase(),f=d=>(d.k+' '+(d.artist||'')).toLowerCase().includes(q),fl=!q&&!!dk.length;let a='',r='';
+ $('pg').hidden=!fl;$('lib').classList.toggle('fo',fl);$('lib').classList.toggle('sr',!!q);$('lb').hidden=!dk.length;
  $('lw').innerHTML=WORDS.map(([k,n])=>`<button data-w="${k}" aria-pressed="${lib===k}">${say(n)}</button>`).join('');
  if(q){const ts=srt([...tracks.values()].filter(hit)).slice(0,40);a=dk.filter(f).map(discTile).join('');r=ts.length?'<ul>'+ts.map(t=>`<li><div><button class="go" data-s="${esc(t.id)}"><span><b class="t">${esc(t.title)}</b><small class="t">${esc([t.artist,disc(t)].filter(Boolean).join(' · '))}</small></span></button></div></li>`).join('')+'</ul>':a?'':'<p class="hint">'+say('Nichts gefunden.')+'</p>'}
- else if(lib==='p'){const l=artist?dk.filter(d=>tracksOf(d.k).some(t=>t.artist===artist)):dk;a=l.map(discTile).join('');
-  if(fl)flow.set(l,fk);r=artist?`<div class="head"><h2>${esc(artist)}</h2><button class="hint" data-w="p" style="margin:0">${say('Alle zeigen')}</button></div>${artistBtn(artist)}`:''}
- else if(lib==='k')a=groups('artist').map(g=>tile(g.k,g.k,count(g.n),{art:g.art,cls:'rd'+only(g)})).join('');
- else if(lib==='d')a=groups('dir').map(g=>tile(g.k,g.k.split(' / ').pop(),count(g.n),{art:g.art,cls:only(g)})).join('');
- else a=tile('fav',say('Favoriten'),count([...tracks.values()].filter(t=>t.fav).length),{icon:'heart',cls:'plain'})+tile('*',say('Alle Titel'),count(tracks.size),{icon:'play',cls:'plain'})+tile('+',say('Neue Playlist'),'',{icon:'plus',cls:'plain'})+lists.map(l=>{const ts=l.ids.map(i=>tracks.get(i)).filter(Boolean);return tile(l.id,l.name,count(ts.length),{art:ts.find(t=>t.art)?.id})}).join('');
- paintIn('lg',fl?'':tracks.size||lib==='l'?`<div class="grid">${a}</div>`:'<p class="hint">'+say('Hier stehen deine Platten, sobald Musik da ist.')+'</p>');paintIn('lr',r)}
-$('lw').onclick=e=>{const w=e.target.closest('[data-w]')?.dataset.w;if(w){lib=w;artist=null;seekBox(false);$('lh').innerHTML='';renderLib();cam.to('lib')}};
+ paintIn('lg',fl?'':q?`<div class="grid dn">${a}</div>`:'<p class="hint">'+say('Hier stehen deine Platten, sobald Musik da ist.')+'</p>');paintIn('lr',r);
+ if(fl){flow.set(dk,fk);wheel.set(artists(),cur()?.artist||dk.find(d=>d.k===fk)?.artist);tapes.set(mixes(),view.list)}}
+$('lw').onclick=e=>{const w=e.target.closest('[data-w]')?.dataset.w;if(w){seekBox(false);$('lh').innerHTML='';pages.to(w);cam.to('lib')}};
 $('sq').oninput=e=>{search=e.target.value.trim();renderLib();cam.to('lib')};$('sq').onblur=()=>{scrollTo(0,0);if(!$('sq').value)seekBox(false)};$('sq').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
 /* Auflegen: spielen und mit der Kamera zurück zum Plattenspieler */
 const layOn=(v,ids,id)=>{if(!ids.length)return toast(say('Hier ist noch nichts drin.'));view=v;shown=200;playList(ids,id??(S.shuf?undefined:ids[0]));cam.to('home')};
 $('lg').onclick=$('lr').onclick=e=>{const s=e.target.closest('[data-s]')?.dataset.s;if(s){const t=tracks.get(s);$('sq').blur();return layOn({tab:'r'},tracksOf(disc(t)).map(x=>x.id),s)}
- if(e.target.closest('[data-load]'))return loadArtist(artist);
- if(e.target.closest('[data-w]')){artist=null;return renderLib()}
- const k=e.target.closest('.cv')?.dataset.k;if(k==null)return;$('sq').blur();
- if(search||lib==='p')return layOn({tab:'r'},tracksOf(k).map(t=>t.id));
- if(lib==='k'){lib='p';artist=k;renderLib();return cam.to('lib')}
- if(k==='+'){host=$('lh');return nameDlg(say('Neue Playlist'),'',x=>newList(x,[]))}
- const v=lib==='d'?{tab:'d',dir:k}:k==='*'?{tab:'a'}:{tab:'l',list:k};layOn(v,listOf(v).map(t=>t.id))};
+ const k=e.target.closest('.cv')?.dataset.k;if(k==null)return;$('sq').blur();layOn({tab:'r'},tracksOf(k).map(t=>t.id))};
+/* Ordner stehen links bei den Einstellungen */
+$('dirs').onclick=e=>{const k=e.target.closest('[data-k]')?.dataset.k;if(k==null){$('dirs').classList.toggle('on');return renderDirs()}const v={tab:'d',dir:k};layOn(v,listOf(v).map(t=>t.id))};
+function renderDirs(){const g=groups('dir'),on=$('dirs').classList.contains('on');paintIn('dirs',g.length?`<button class="dr" aria-expanded="${on}"><b>${say('Ordner')}</b><span>${g.length}</span></button>${on?g.map(d=>`<button class="dr" data-k="${esc(d.k)}"><span class="t">${esc(d.k.split(' / ').pop())}</span><span>${d.n}</span></button>`).join(''):''}`:'')}
 /* Titelliste unter dem Plattenspieler */
 function listOf(v){const a=[...tracks.values()];
  if(v.tab==='q')return S.q.map(i=>tracks.get(i)).filter(Boolean);if(v.tab==='r')return tracksOf(fk);
+ if(v.tab==='i')return byArtist(v.artist);
  if(v.tab==='d')return a.filter(t=>t.dir===v.dir).sort((x,y)=>col.compare(x.file,y.file));
  if(v.list==='fav')return srt(a.filter(t=>t.fav));if(v.list)return(lists.find(l=>l.id===v.list)?.ids||[]).map(i=>tracks.get(i)).filter(Boolean);return srt(a)}
 const current=()=>listOf(view);
 /* ---------- Blättern wie Cover Flow ---------- */
 /* Senkrecht: Finger nach unten holt die nächste Platte von oben. p ist die Stelle im Stapel (0 = erste Platte, liegt am nächsten am Plattenspieler), at() sagt, wo eine Platte im Abstand d davon liegt */
 const CLOUD='<svg class="i cd" role="img" aria-label="Drive"><use href="#s-cloud"/></svg>';
-const flow=(()=>{const st=$('fs'),els=new Map(),LAG=80;let a=[],sig='',p=0,shownKey=null,n=0,run=null,from=0,since=0,held=false;
- /* Die Hülle in der Mitte schaut nach vorn. Darüber und darunter liegen die übrigen waagerecht und genau übereinander, man sieht fast nur ihre Kanten.
-    Blättern löst immer die Hülle, die der Mitte am nächsten liegt: vom oberen Stapel die unterste, vom unteren die oberste. Sie rückt erst ab und dreht sich dann, darum berührt sie nichts.
-    Nach DEEP Hüllen ist der Stapel im Verlauf verschwunden, alle übrigen liegen dort. */
- let DEEP=12,H2=0,step=5;const TILT=88,GAP=.06;const cl=(v,l,h)=>Math.min(h,Math.max(l,v)),size=()=>{if(!n){const h=st.clientHeight;if(!h)return 200;n=Math.round(Math.max(104,Math.min(h*.5,st.clientWidth*.56,340)));const d=Math.max(2,Math.round(n*.013));step=d+Math.max(1.5,n*.008);H2=n*(.5+GAP);
-  const room=h/2-H2;DEEP=Math.max(3,Math.min(12,Math.ceil(room/step)));const y=st.parentNode.style;y.setProperty('--s',n+'px');y.setProperty('--d',d+'px');y.setProperty('--f1',Math.max(0,room-step*2.5)+'px');y.setProperty('--f0',Math.max(0,room-DEEP*step+step)+'px')}return n};
- const at=(d,s)=>{const c=cl(d,-1,1),q=Math.abs(c),u=cl(Math.abs(d)-1,0,DEEP),g=Math.sign(c);return`translate3d(0,${-c*H2-g*u*step}px,0) perspective(${s*3.4}px) translateZ(${-q*s*.5}px) rotateX(${-g*TILT*(1-(1-q)**1.8)}deg)`};
- let restT=0;const tuck=()=>{clearTimeout(restT);for(const e of els.values())e.classList.remove('out')},
+/* Der gemeinsame Kern der drei Seiten: eine senkrechte Reihe von Dingen, p ist die Stelle in der Mitte.
+   o.dim misst, o.at sagt, wo ein Ding im Abstand d von der Mitte liegt, o.fill malt es. Was weiter oben liegt, hat die höhere Nummer. */
+const cl3=(v,l,h)=>Math.min(h,Math.max(l,v));
+function reel(o){const st=$(o.st),els=new Map(),LAG=80;let a=[],sig='',p=0,shown=null,D=null,run=null,from=0,since=0,held=false,restT=0,p0=0,at0='',due=null;
+ const dim=()=>{if(D)return D;const h=st.clientHeight,w=st.clientWidth;if(!h)return o.dim(400,360);D=o.dim(h,w);for(const k in D.css)st.parentNode.style.setProperty(k,D.css[k]+'px');return D};
+ const tuck=()=>{clearTimeout(restT);for(const e of els.values())e.classList.remove('out')},
   settle=()=>{clearTimeout(restT);restT=setTimeout(()=>{if(!run&&!held)els.get(Math.round(p))?.classList.add('out')},450)};
- /* Tief im Stapel sieht man nur Kanten. Das Bild kommt erst, wenn eine Hülle in die Nähe der Mitte kommt. */
- const pic=e=>{e._w=1;if(!e._u||e._p)return;e._p=1;for(const h of e.querySelectorAll('.vy,i u')){const m=new Image();m.alt='';m.decoding='async';m.src=e._u;h.append(m)}};
- const make=i=>{const it=a[i],e=document.createElement('div');e.className='fl'+only(it);e.dataset.i=i;e.role='button';e.style.cssText=sty(it.k);e.setAttribute('aria-label',it.k);
-  const dye=()=>{const c=tone.get(it.k);if(c)e.style.setProperty('--sp',`color-mix(in srgb,${c} 80%,#000)`)};dye();e.innerHTML='<span class="vy"></span><i><u></u><b></b><b class="o"></b></i>';
-  if(it.art)cover(it.art).then(async u=>{if(!u)return;e._u=u;if(e._w)pic(e);if(!tone.has(it.k))tone.set(it.k,await vivid(u));dye()}).catch(()=>{});
-  st.append(e);els.set(i,e);return e};
- const span=(l,h)=>{const lo=Math.max(0,Math.ceil(l-DEEP-1.4)),hi=Math.min(a.length-1,Math.floor(h+DEEP+1.4));for(const[i,e]of els)if(i<lo||i>hi){e.remove();els.delete(i)}const r=[];for(let i=lo;i<=hi;i++){const e=els.get(i)||make(i);if(!e._p&&i>l-4&&i<h+4)pic(e);r.push([i,e])}return r};
- const name=q=>{const it=a[cl(Math.round(q),0,a.length-1)];if(it&&it.k!==shownKey){shownKey=it.k;fit($('fn'),it.k);fit($('fa'),it.artist||count(it.n),only(it)?CLOUD:'');mark(ini(it.k))}};
+ const make=i=>{const it=a[i],e=document.createElement('div');o.fill(e,it,dim());e.dataset.i=i;e.role='button';e.setAttribute('aria-label',it.t||it.k);st.append(e);els.set(i,e);return e};
+ const span=(l,h)=>{const n=dim().deep+1.4,lo=Math.max(0,Math.ceil(l-n)),hi=Math.min(a.length-1,Math.floor(h+n));for(const[i,e]of els)if(i<lo||i>hi){e.remove();els.delete(i)}const r=[];for(let i=lo;i<=hi;i++){const e=els.get(i)||make(i);if(o.near&&!e._p&&i>l-4&&i<h+4)o.near(e);r.push([i,e])}return r};
+ const name=q=>{const it=a[cl3(Math.round(q),0,a.length-1)];if(it&&it.k!==shown){shown=it.k;o.name(it);mark(ini(it.t||it.k))}};
  /* z-index und Name brauchen keine weiche Bewegung und dürfen seltener laufen */
  const order=q=>{for(const[i,e]of els){const z=200-Math.round(Math.abs(i-q)*2)*5+(i>q);if(e._z!==z)e.style.zIndex=e._z=z;const f=Math.abs(i-q)>2.2;if(e._f!==f)e.classList.toggle('dp',e._f=f)}name(q)};
- const show=t=>{if(!a.length)return;const s=size();for(const[i,e]of span(p,p)){const neu=e._m==null;if(neu||e._m!==t){const d=neu?0:t;e.style.transition=d?`transform ${d}ms linear`:'none';e._m=d}e.style.transform=at(i-p,s)}order(p)};
+ const show=t=>{if(!a.length)return;dim();for(const[i,e]of span(p,p)){const neu=e._m==null;if(neu||e._m!==t){const d=neu?0:t;e.style.transition=d?`transform ${d}ms linear`:'none';e._m=d}e.style.transform=o.at(i-p,D||dim())}order(p)};
  const seen=()=>run?run.f(run.an[0].currentTime||0):from+(p-from)*Math.min(1,(performance.now()-since)/LAG);
  const stop=()=>{const q=seen();if(run){run.an[0].onfinish=null;for(const x of run.an)x.cancel();cancelAnimationFrame(run.raf);run=null}return q};
- const to=(t,v=0)=>{if(!a.length)return;let q=stop();held=false;tuck();t=cl(Math.round(t),0,a.length-1);
-  /* Weite Sprünge: nur die letzten Hüllen blättern sichtbar */
+ const to=(t,v=0)=>{if(!a.length)return;let q=stop();held=false;tuck();t=cl3(Math.round(t),0,a.length-1);
+  /* Weite Sprünge: nur die letzten blättern sichtbar */
   if(Math.abs(q-t)>16)q=t-Math.sign(t-q)*9;if(Math.abs(q-t)<.002||matchMedia('(prefers-reduced-motion:reduce)').matches){p=from=t;show(0);return settle()}
-  const f=spring(q,t,v,.0085);let T=1300;while(T>60&&Math.abs(f(T-20)-t)<.003)T-=20;const N=Math.ceil(T/20),ps=Array.from({length:N+1},(_,k)=>k===N?t:f(T*k/N)),s=size(),opt={duration:T,easing:'linear'},an=[];p=from=t;
-  for(const[i,e]of span(Math.min(...ps),Math.max(...ps))){const r=ps.map(k=>at(i-k,s));e.style.transition='none';e._m=0;e.style.transform=r[N];an.push(e.animate({transform:r},opt))}
+  const f=spring(q,t,v,.0085);let T=1300;while(T>60&&Math.abs(f(T-20)-t)<.003)T-=20;const N=Math.ceil(T/20),ps=Array.from({length:N+1},(_,k)=>k===N?t:f(T*k/N)),s=dim(),opt={duration:T,easing:'linear'},an=[];p=from=t;
+  for(const[i,e]of span(Math.min(...ps),Math.max(...ps))){const r=ps.map(k=>o.at(i-k,s));e.style.transition='none';e._m=0;e.style.transform=r[N];an.push(e.animate({transform:r},opt))}
   run={f:k=>k>=T?t:f(k),an,raf:0};const tick=()=>{if(!run)return;order(run.f(an[0].currentTime||0));run.raf=requestAnimationFrame(tick)};tick();an[0].onfinish=()=>{cancelAnimationFrame(run?.raf);run=null;show(0);settle()}};
- const set=(l,key)=>{const g=ui.lang+JSON.stringify(l.map(d=>[d.k,d.art,d.artist,d.n,only(d)]));if(g===sig)return;const keep=a.length&&l.some(d=>d.k===shownKey)?shownKey:key;sig=g;stop();a=l;for(const e of els.values())e.remove();els.clear();shownKey=null;n=0;abc();p=from=Math.max(0,l.findIndex(d=>d.k===keep));show(0);settle()};
- /* Buchstaben am Rand: zeigen, wo man ist. Antippen oder daran entlangfahren springt zur ersten Platte mit diesem Buchstaben. */
- const fz=$('fz');let at0='';function ini(k){const c=k.trim().normalize('NFD')[0]?.toUpperCase()||'#';return c>='A'&&c<='Z'?c:'#'}
- function mark(l){for(const b of fz.children)b.className=b.textContent===l?'on':''}
- function abc(){const l=[...new Set(a.map(d=>ini(d.k)))];fz.hidden=l.length<2||a.length<6;fz.setAttribute('aria-label',say('Buchstaben'));fz.innerHTML=l.map(x=>`<button tabindex="-1">${x}</button>`).join('')}
- const jump=l=>{if(l===at0)return;at0=l;to(a.findIndex(d=>ini(d.k)===l))};
- const near=e=>{let b=null,m=1e9;for(const x of fz.children){const r=x.getBoundingClientRect(),d=Math.abs((r.top+r.bottom)/2-e.clientY);if(d<m){m=d;b=x}}if(b)jump(b.textContent)};
- fz.onpointerdown=e=>{at0='';fz.classList.add('zg');try{fz.setPointerCapture(e.pointerId)}catch{}near(e)};fz.onpointermove=e=>{if(fz.classList.contains('zg'))near(e)};
- fz.onpointerup=fz.onpointercancel=()=>fz.classList.remove('zg');fz.onclick=e=>{if(!e.detail&&e.target!==fz){at0='';jump(e.target.textContent)}};
- const lay=i=>layOn({tab:'r'},tracksOf(a[i].k).map(t=>t.id));
- /* Tipp auf einen Stapel holt dessen nächste Hülle, die Kanten einzeln zu treffen wäre Glückssache */
- st.onclick=e=>{const m=Math.round(p),i=e.target.closest('.fl')?.dataset.i;if(i!=null&&(!e.detail||+i===m))return+i===m?lay(m):to(+i);const r=st.getBoundingClientRect(),d=r.top+r.height/2-e.clientY;if(Math.abs(d)>size()/2)to(m+Math.sign(d))};
- $('fc3').onclick=()=>a.length&&lay(Math.round(p));
- new ResizeObserver(()=>{if(run)return;n=0;show(0)}).observe(st);
- let p0=0;return{to,set,get p(){return p},show(k){const i=a.findIndex(d=>d.k===k);if(i>=0)to(i)},
-  grab(){held=true;p0=p=from=stop();tuck();show(0)},drag(dy){const v=p0-dy/(size()*.68),m=a.length-1,q=seen();from=q;since=performance.now();p=v<0?v*.35:v>m?m+(v-m)*.35:v;show(LAG)},
-  drop(v){v/=-size()*.68;to(cl(p+v*260,p-14,p+14),v)},by(d){to(Math.round(p)+d)}}})();
+ const set=(l,key)=>{const g=ui.lang+o.sig(l);if(g===sig)return;const keep=l.some(d=>d.k===due)?due:a.length&&l.some(d=>d.k===shown)?shown:key,i=l.findIndex(d=>d.k===keep);sig=g;due=null;stop();a=l;for(const e of els.values())e.remove();els.clear();shown=null;D=null;abc();p=from=i>=0?i:o.rev?Math.max(0,l.length-1):0;show(0);settle()};
+ /* Buchstaben am Rand: zeigen, wo man ist. Antippen oder daran entlangfahren springt zum ersten Eintrag mit diesem Buchstaben. */
+ const az=o.az&&$(o.az);function ini(k){const c=k.trim().normalize('NFD')[0]?.toUpperCase()||'#';return c>='A'&&c<='Z'?c:'#'}
+ function mark(l){if(az)for(const b of az.children)b.className=b.textContent===l?'on':''}
+ const order1=()=>o.rev?[...a].reverse():a;
+ function abc(){if(!az)return;const l=[...new Set(order1().map(d=>ini(d.k)))];az.hidden=l.length<2||a.length<6;az.setAttribute('aria-label',say('Buchstaben'));az.innerHTML=l.map(x=>`<button tabindex="-1">${x}</button>`).join('')}
+ const jump=l=>{if(l===at0)return;at0=l;to(a.indexOf(order1().find(d=>ini(d.k)===l)))};
+ if(az){const near=e=>{let b=null,m=1e9;for(const x of az.children){const r=x.getBoundingClientRect(),d=Math.abs((r.top+r.bottom)/2-e.clientY);if(d<m){m=d;b=x}}if(b)jump(b.textContent)};
+  az.onpointerdown=e=>{at0='';az.classList.add('zg');try{az.setPointerCapture(e.pointerId)}catch{}near(e)};az.onpointermove=e=>{if(az.classList.contains('zg'))near(e)};
+  az.onpointerup=az.onpointercancel=()=>az.classList.remove('zg');az.onclick=e=>{if(!e.detail&&e.target!==az){at0='';jump(e.target.textContent)}}}
+ /* Tipp in die Mitte öffnet, Tipp darüber oder darunter holt den Nachbarn. Einzelne Kanten zu treffen wäre Glückssache. */
+ st.onclick=e=>{if(!a.length)return;const m=Math.round(p),i=e.target.closest('[data-i]')?.dataset.i;if(i!=null&&(!e.detail||+i===m))return+i===m?o.tap(a[m]):to(+i);const r=st.getBoundingClientRect(),d=r.top+r.height/2-e.clientY;if(Math.abs(d)>dim().n/2)to(m+Math.sign(d)*(o.hop?Math.max(1,o.hop(Math.abs(d),dim())):1))};
+ new ResizeObserver(()=>{if(run)return;D=null;if(o.redo)for(const[i,e]of els)o.redo(e,a[i],dim());show(0)}).observe(st);
+ return{to,set,get p(){return p},get it(){return a[Math.round(p)]},show(k){const i=a.findIndex(d=>d.k===k);if(i>=0)to(i);else due=k},
+  grab(){held=true;p0=p=from=stop();tuck();show(0)},drag(dy){const v=p0-dy/dim().pull,m=a.length-1,q=seen();from=q;since=performance.now();p=v<0?v*.35:v>m?m+(v-m)*.35:v;show(LAG)},
+  drop(v){v/=-dim().pull;to(cl3(p+v*260,p-14,p+14),v)},by(d){to(Math.round(p)+d)}}}
+/* Alben: Die Hülle in der Mitte schaut nach vorn. Darüber und darunter liegen die übrigen waagerecht und genau übereinander, man sieht fast nur ihre Kanten.
+   Blättern löst immer die Hülle, die der Mitte am nächsten liegt: vom oberen Stapel die unterste, vom unteren die oberste. Sie rückt erst ab und dreht sich dann, darum berührt sie nichts.
+   Nach D.deep Hüllen ist der Stapel im Verlauf verschwunden, alle übrigen liegen dort. Kassetten liegen genauso. */
+const pile=(d,D)=>{const c=cl3(d,-1,1),q=Math.abs(c),u=cl3(Math.abs(d)-1,0,D.deep),g=Math.sign(c);return`translate3d(0,${-c*D.H2-g*u*D.step}px,0) perspective(${D.n*3.4}px) translateZ(${-q*D.n*.5}px) rotateX(${-g*88*(1-(1-q)**1.8)}deg)`};
+const pic=e=>{e._w=1;if(!e._u||e._p)return;e._p=1;for(const h of e.querySelectorAll('.vy,i u')){const m=new Image();m.alt='';m.decoding='async';m.src=e._u;h.append(m)}};
+const flow=reel({st:'fs',az:'fz',at:pile,near:pic,sig:l=>JSON.stringify(l.map(d=>[d.k,d.art,d.artist,d.n,only(d)])),
+ dim(h,w){const n=Math.round(Math.max(104,Math.min(h*.58,w*.64,400))),d=Math.max(2,Math.round(n*.013)),step=d+Math.max(1.5,n*.008),H2=n*.56,room=h/2-H2,deep=Math.max(3,Math.min(12,Math.ceil(room/step)));
+  return{n,H2,step,deep,pull:n*.62,css:{'--s':n,'--d':d,'--f1':Math.max(0,room-step*2.5),'--f0':Math.max(0,room-deep*step+step)}}},
+ fill(e,it){e.className='fl'+only(it);e.style.cssText=sty(it.k);
+  const dye=()=>{const c=tone.get(it.k);if(c)e.style.setProperty('--sp',`color-mix(in srgb,${c} 80%,#000)`)};dye();e.innerHTML='<span class="vy"></span><i><u></u><b></b><b class="o"></b></i>';
+  if(it.art)cover(it.art).then(async u=>{if(!u)return;e._u=u;if(e._w)pic(e);if(!tone.has(it.k))tone.set(it.k,await vivid(u));dye()}).catch(()=>{})},
+ name(it){fit($('fn'),it.k);fit($('fa'),it.artist||count(it.n),only(it)?CLOUD:'')},
+ tap:it=>layOn({tab:'r'},tracksOf(it.k).map(t=>t.id))});
+$('fc3').onclick=()=>flow.it&&layOn({tab:'r'},tracksOf(flow.it.k).map(t=>t.id));
+/* Artists: große Namen auf einer Walze, von oben nach unten alphabetisch. Darunter die Alben des Namens in der Mitte. */
+const byArtist=n=>[...tracks.values()].filter(t=>t.artist===n).sort((x,y)=>col.compare(disc(x),disc(y))||x.no-y.no||col.compare(x.file,y.file));
+function artists(){const m=new Map();for(const t of tracks.values())if(t.artist){let g=m.get(t.artist);if(!g)m.set(t.artist,g={k:t.artist,n:0,ds:new Set()});g.n++;g.ds.add(disc(t))}
+ return[...m.values()].map(g=>({...g,ds:dk.filter(d=>g.ds.has(d.k))})).sort((x,y)=>col.compare(y.k,x.k))}
+const pen=document.createElement('canvas').getContext('2d'),sizeName=(e,it,D)=>{pen.font='600 44px Figtree,system-ui,sans-serif';e.style.fontSize=Math.max(15,Math.min(D.big,(D.w-76)/pen.measureText(it.k).width*44))+'px'};
+const playArtist=n=>layOn({tab:'i',artist:n},byArtist(n).map(t=>t.id));
+const strip=(()=>{const t=$('wt');let x=0,x0=0,T;const max=()=>Math.max(0,t.scrollWidth-$('wr').clientWidth),go=(v,ms)=>{x=v;t.style.transition=ms?`transform ${ms}ms cubic-bezier(.2,.75,.25,1),opacity .2s`:'opacity .2s';t.style.transform=`translate3d(${-v}px,0,0)`};
+ return{long:()=>max()>4,grab(){x0=new DOMMatrix(getComputedStyle(t).transform).m41*-1;go(x0,0)},drag(dx){const v=x0+dx,m=max();go(v<0?v*.35:v>m?m+(v-m)*.35:v,0)},drop(v){go(cl3(x+v*320,0,max()),520)},
+  /* Die Cover wechseln erst, wenn die Walze kurz auf einem Namen bleibt */
+  put(it){clearTimeout(T);t.classList.add('mv');T=setTimeout(()=>{go(0,0);t.innerHTML=it.ds.map(d=>`<button class="ab" data-k="${esc(d.k)}" style="${sty(d.k)}"><i ${d.art?`data-art="${esc(d.art)}"`:''}></i><small class="t">${esc(d.k)}</small></button>`).join('');for(const n of t.querySelectorAll('[data-art]'))tio.observe(n);t.classList.remove('mv')},160)}}})();
+$('wt').onclick=e=>{const k=e.target.closest('.ab')?.dataset.k;if(k!=null)layOn({tab:'r'},tracksOf(k).map(t=>t.id))};
+const wheel=reel({st:'ws',az:'wz',rev:true,sig:l=>JSON.stringify(l.map(d=>[d.k,d.n,d.ds.map(x=>[x.k,x.art,x.c])])),
+ dim(h,w){const big=Math.min(46,h*.16),R=Math.min(h*.41,big*4.2);return{n:big*1.3,big,R,w,deep:4,pull:big*1.25,css:{'--f1':h/2-big*.7,'--f0':Math.max(0,h/2-R*1.06)}}},
+ at(d,D){const t=cl3(d*20,-88,88),k=Math.abs(d),s=1-.27*Math.min(1,k)-.07*cl3(k-1,0,4);return`translate3d(0,${-Math.sin(t*Math.PI/180)*D.R*(1+.18*Math.min(1,k))}px,0) perspective(600px) rotateX(${t*.8}deg) scale(${s})`},
+ fill(e,it,D){e.className='nm';e.textContent=it.k;sizeName(e,it,D)},redo:sizeName,hop:(d,D)=>d<D.R*.58?1:d<D.R*.85?2:3,
+ name(it){strip.put(it);$('wi').innerHTML=`${it.ds.length===1?say('1 Album'):say`${it.ds.length} Alben`}, ${count(it.n)}${artistBtn(it.k)}`},tap:it=>playArtist(it.k)});
+$('wx').onclick=()=>wheel.it&&playArtist(wheel.it.k);$('wi').onclick=e=>{if(e.target.closest('[data-load]'))loadArtist(wheel.it.k)};
+/* Playlists: Kassetten mit Handschrift */
+const hours=ts=>{const s=ts.reduce((a,t)=>a+(t.dur||0),0),h=Math.floor(s/3600),m=Math.round(s%3600/60);return s<60?'':h?say`${h} Std. ${m}`:say`${m} Min.`};
+function mixes(){const all=[...tracks.values()],f=all.filter(t=>t.fav),l=(k,t,ts,c)=>({k,t,n:ts.length,h:hours(ts),c});
+ return[l('fav',say('Favoriten'),f,'#b23a55'),l('*',say('Alle Titel'),all,'#4d5660'),...lists.map(x=>l(x.id,x.name,x.ids.map(i=>tracks.get(i)).filter(Boolean),`hsl(${hue(x.id)} 46% 52%)`)),{k:'+',t:say('Neue Playlist'),n:0,h:'',c:'#c3c9d2'}].reverse()}
+const openMix=it=>{if(it.k==='+'){host=$('lh');if(host.firstChild)return closeOpts();return nameDlg(say('Neue Playlist'),'',x=>{newList(x,[]);tapes.show(lists.at(-1).id)})}const v=it.k==='*'?{tab:'a'}:{tab:'l',list:it.k};layOn(v,listOf(v).map(t=>t.id))};
+const wheelCog=x=>`<circle cx="${x}" cy="89" r="15" fill="#eef0f3"/><g stroke="#1c1e21" stroke-width="4">${[0,60,120].map(r=>`<path d="M${x} 76V82M${x} 96V102" transform="rotate(${r} ${x} 89)"/>`).join('')}</g><circle cx="${x}" cy="89" r="7" fill="#1c1e21"/>`;
+const tapes=reel({st:'ks',rev:true,at:pile,sig:l=>JSON.stringify(l),
+ dim(h,w){const n=Math.round(Math.max(96,Math.min(h*.46,w*.8*.634,230))),d=26,step=30,H2=n*.5+18,room=h/2-H2;return{n,H2,step,deep:Math.max(2,Math.min(6,Math.ceil(room/step))),pull:n*.52,css:{'--s':n,'--cw':n/.634,'--d':d,'--f1':Math.max(0,room-step*.9),'--f0':Math.max(0,room-step*6)}}},
+ fill(e,it){e.className='ks';e.style.setProperty('--c',it.c);pen.font='600 31px Caveat,cursive';const z=Math.min(31,31*226/Math.max(1,pen.measureText(it.t).width)).toFixed(1);
+  e.innerHTML=`<svg viewBox="0 0 300 190" aria-hidden="true"><rect width="300" height="190" rx="12" fill="#2c2f34"/><rect x="2" y="2" width="296" height="186" rx="10" fill="none" stroke="#ffffff22"/><rect x="18" y="16" width="264" height="124" rx="7" fill="#f6f1e4"/><rect x="18" y="62" width="264" height="54" style="fill:var(--c)"/><path d="M34 50H266" stroke="#0002"/><text x="34" y="45" font-family="Caveat,cursive" font-weight="600" font-size="${z}" fill="#26313d">${esc(it.t)}</text><rect x="74" y="68" width="152" height="42" rx="21" fill="#1c1e21"/><rect x="124" y="76" width="52" height="26" rx="3" fill="#4a3a30"/>${wheelCog(98)}${wheelCog(202)}<text x="34" y="133" font-size="11" fill="#555">${it.k==='+'?'':esc(count(it.n))}</text><path d="M62 190L72 152H228L238 190z" fill="#212327"/><circle cx="92" cy="174" r="5" style="fill:var(--bg)"/><circle cx="208" cy="174" r="5" style="fill:var(--bg)"/></svg><b><span>${esc(it.t)}</span></b><b class="o"><span>${esc(it.t)}</span></b>`},
+ name(it){fit($('kn'),it.t);fit($('ka'),it.k==='+'?say('Antippen und benennen'):[count(it.n),it.h].filter(Boolean).join(', '));$('kx').innerHTML=ic(it.k==='+'?'plus':'play');$('kx').setAttribute('aria-label',it.k==='+'?say('Neue Playlist'):say('Abspielen'))},tap:openMix});
+$('kx').onclick=()=>tapes.it&&openMix(tapes.it);
+document.fonts?.load?.('600 31px Caveat').then(()=>{if(ready)renderLib()}).catch(()=>{});
+/* Seitlich wischen zwischen den drei Seiten */
+const roller=()=>lib==='p'?flow:lib==='k'?wheel:tapes;
+const pages=(()=>{const t=$('pv'),K=['p','k','l'],E=['fw','wp','kp'];let i=0,x0=0,x=0,T;const w=()=>$('pg').clientWidth||1;
+ const put=(v,ms)=>{x=v;t.classList.add('mv');t.style.transition=ms?`transform ${ms}ms ${ms>90?'cubic-bezier(.22,.8,.3,1)':'linear'}`:'none';t.style.transform=`translate3d(${v*-100}%,0,0)`};
+ const rest=()=>{clearTimeout(T);T=setTimeout(()=>t.classList.remove('mv'),480)};
+ const go=(n,ms=440)=>{i=cl3(n,0,2);if(lib!==K[i]){lib=K[i];closeOpts()}E.forEach((e,k)=>$(e).classList.toggle('on',k===i));for(const b of $('lw').children)b.setAttribute('aria-pressed',b.dataset.w===lib);put(i,ms);rest()};
+ go(0,0);
+ return{to:k=>go(K.indexOf(k)),by:d=>go(i+d),grab(){clearTimeout(T);x0=new DOMMatrix(getComputedStyle(t).transform).m41/-w();put(x0,0)},drag(dx){const v=x0+dx/w();put(v<0?v*.3:v>2?2+(v-2)*.3:v,80)},
+  /* höchstens eine Seite weit, ein kurzer Schubs reicht */
+  drop(v){const s=Math.round(x0),n=Math.abs(v)>.25?s+Math.sign(v):Math.abs(x-s)>.2?s+Math.sign(x-s):s;go(cl3(n,Math.round(x0)-1,Math.round(x0)+1))}}})();
 let last={tab:'r'};
-const title=v=>v.tab==='r'?fk:v.tab==='d'?v.dir.split(' / ').pop():v.tab==='a'?say('Alle Titel'):v.list==='fav'?say('Favoriten'):lists.find(l=>l.id===v.list)?.name||say('Playlist');
+const title=v=>v.tab==='r'?fk:v.tab==='i'?v.artist:v.tab==='d'?v.dir.split(' / ').pop():v.tab==='a'?say('Alle Titel'):v.list==='fav'?say('Favoriten'):lists.find(l=>l.id===v.list)?.name||say('Playlist');
 function renderTrk(){if(!tracks.size)return paintIn('tk',''),paintIn('trk','<p class="hint">'+say('Hier liegt die Titelliste der Platte, die gerade aufliegt.')+'</p>');
  if(view.tab==='l'&&view.list!=='fav'&&!lists.some(l=>l.id===view.list))view={tab:'r'};
  if(view.tab!=='q')last=view;const a=current(),q=view.tab==='q',f=q?Math.max(0,S.i):0,c=cur();
  paintIn('tk',`<h2>${q?say('Warteschlange'):esc(title(last))}</h2><div class="tools"><button class="ic" data-a="fav" aria-label="${say('Favorit')}" aria-pressed="${!!c?.fav}">${ic('heart')}</button><button class="ic" data-a="shuf" aria-label="${say('Zufall')}" aria-pressed="${S.shuf}">${ic('shuf')}</button><button class="ic" data-a="rep" aria-label="${say(['Wiederholen: aus','Wiederholen: alle','Wiederholen: ein Titel'][S.rep])}" aria-pressed="${S.rep>0}">${ic('rep')}${S.rep===2?'<span id="one">1</span>':''}</button><button class="ic" data-a="tab" data-t="${q?'r':'q'}" aria-label="${say('Warteschlange')}" aria-pressed="${q}"><svg class="i" viewBox="0 0 24 24"><path d="M3 5h18v2.200H3zM3 11h9v2.200H3zM3 17h9v2.200H3zM15 10.600l7 4.500-7 4.500z"/></svg></button></div>`);
- paintIn('trk',`<ul>${a.slice(f,f+shown).map((t,n)=>row(t,n+f)).join('')}</ul>${a.length>f+shown?'<button class="btn" data-a="more" style="width:100%;margin-top:14px">'+say('Weitere anzeigen')+'</button>':''}${q||view.tab==='a'||view.list==='fav'?'':`<button class="hint" data-a="gmenu">${say`Optionen für diese ${view.tab==='r'?say('Platte'):view.tab==='d'?say('Sammlung'):say('Playlist')}`}</button><div class="opts" id="gh"></div>`}`)}
+ paintIn('trk',`<ul>${a.slice(f,f+shown).map((t,n)=>row(t,n+f)).join('')}</ul>${a.length>f+shown?'<button class="btn" data-a="more" style="width:100%;margin-top:14px">'+say('Weitere anzeigen')+'</button>':''}${q||view.tab==='a'||view.list==='fav'?'':`<button class="hint" data-a="gmenu">${say`Optionen für diese ${view.tab==='r'?say('Platte'):view.tab==='d'||view.tab==='i'?say('Sammlung'):say('Playlist')}`}</button><div class="opts" id="gh"></div>`}`)}
 $('tk').onclick=$('trk').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const{a,id,n,t}=b.dataset;
  if(a==='tab'){view=t==='q'?{tab:'q'}:last;shown=200;renderTrk();cam.to('trk')}
  if(a==='play')view.tab==='q'?go(+n):playList(current().map(x=>x.id),id);
@@ -690,7 +761,7 @@ function shuffle(){S.shuf=!S.shuf;const id=S.q[S.i];if(id){if(S.shuf){S.base=[..
 /* Links: was liegt auf dem iPhone */
 function renderSrc(){paintIn('have',dk.some(d=>d.size)?dk.filter(d=>d.size).sort((x,y)=>y.size-x.size).map(d=>`<div><button class="al" data-k="${esc(d.k)}" style="${sty(d.k)}"><i ${d.art?`data-art="${esc(d.art)}"`:''}></i><span><b class="t" style="font-weight:500">${esc(d.k)}</b><small>${mb(d.size)}</small></span></button><div class="opts"></div></div>`).join(''):'<p class="hint">'+say('Noch nichts gespeichert')+'.</p>');$('wipe').hidden=!locals().length;renderDrive()}
 $('have').onclick=e=>{const b=e.target.closest('.al');if(!b)return;const h=b.nextElementSibling,was=h.firstChild;closeOpts();if(was)return;host=h;sheet('',[[say('Vom iPhone entfernen'),()=>remove(tracksOf(b.dataset.k).filter(t=>!t.cloud).map(t=>t.id)),say('Wirklich entfernen? Das Original bleibt.')]])};
-function render(){if(!ready)return;discs();renderLib();renderTrk();renderSrc()}
+function render(){if(!ready)return;discs();renderLib();renderTrk();renderSrc();renderDirs()}
 
 /* ---------- Optionen klappen an Ort und Stelle auf, ohne Fenster ---------- */
 let host=null;const closeOpts=()=>{for(const o of document.querySelectorAll('li .opts'))o.remove();for(const o of document.querySelectorAll('.opts'))o.innerHTML=''};
@@ -719,8 +790,8 @@ function menu(t,n){if(!t)return;const l=lists.find(x=>x.id===view.list),it=[];
 function groupMenu(){const ids=current().map(t=>t.id),l=lists.find(x=>x.id===view.list),dr=driveOpts(ids,view.tab==='r'?fk:''),it=[...dr,[say('Ans Ende der Warteschlange'),()=>ids.length&&enqueue(ids)]];
  if(l)it.push([say('Umbenennen …'),()=>nameDlg(say('Playlist umbenennen'),l.name,n=>{l.name=n;saveList(l)})],[say('Playlist löschen'),()=>{lists=lists.filter(x=>x!==l);if(!demo)tx(['lists'],'readwrite',t=>t.objectStore('lists').delete(l.id)).catch(oops);view={tab:'r'};render()},say('Wirklich löschen? Die Titel bleiben.')]);
  else it.push([say('Alle zu Playlist hinzufügen …'),()=>addTo(ids)]);
- if(!l&&!dr.length)it.push([say(view.tab==='r'?'Platte aus dem Player löschen':'Ordner aus dem Player löschen'),()=>{view={tab:'r'};remove(ids)},say('Wirklich löschen? Die Originale bleiben.')]);
- sheet(l?l.name:view.tab==='r'?fk:view.dir,it)}
+ if(!l&&!dr.length&&view.tab!=='i'&&view.tab!=='a')it.push([say(view.tab==='r'?'Platte aus dem Player löschen':'Ordner aus dem Player löschen'),()=>{view={tab:'r'};remove(ids)},say('Wirklich löschen? Die Originale bleiben.')]);
+ sheet(l?l.name:view.tab==='r'?fk:view.tab==='i'?view.artist:view.dir||'',it)}
 $('wipe').onclick=()=>{host=$('wh');sheet(say('Bibliothek leeren'),[[say('Alle Titel löschen'),()=>remove(locals().map(t=>t.id)),say('Wirklich alle löschen? Originale bleiben.')]])};
 
 /* ---------- Google Drive ---------- */
@@ -909,22 +980,24 @@ function demoWav(id){const sr=11025,n=sr*24,b=new ArrayBuffer(44+n*2),d=new Data
    Bewegt wird nur über Transitions und fertige Keyframes. Die rechnet das iPhone selbst weiter, auch wenn Safari Skripte bremst (Stromsparmodus). */
 const spring=(from,to,v,w)=>{const a=from-to,b=v+w*a;return t=>to+(a+b*t)*Math.exp(-w*t)};
 const cam=(()=>{
- const app=$('app'),plane=$('plane'),mid=$('mid'),soft2=[$('now'),$('ctl')],sb=$('sb'),th=sb.firstChild,calm=matchMedia('(prefers-reduced-motion:reduce)');
- const LAG=80,W=.0102,cl=(v,l,h)=>Math.min(h,Math.max(l,v)),side=()=>st==='klang'||st==='holen',fo=()=>$('lib').classList.contains('fo');
+ const app=$('app'),plane=$('plane'),mid=$('mid'),now=$('now'),tk=$('tk'),soft2=[$('ctl')],sb=$('sb'),th=sb.firstChild,calm=matchMedia('(prefers-reduced-motion:reduce)');
+ const LAG=80,W=.0102,cl=(v,l,h)=>Math.min(h,Math.max(l,v)),side=()=>st==='klang'||st==='holen',fo=()=>$('lib').classList.contains('fo'),sr=()=>$('lib').classList.contains('sr');
  let x=0,y=0,st='home',M={},anims=[],trans=null,g=null,dragged=false,
  /* Wer die Platten nur geöffnet und noch nicht geblättert hat, kommt mit einem Wisch nach oben direkt zurück */
  looked=false;
  const bx=()=>st==='klang'?M.sx:st==='holen'?-M.sx:0,over=()=>st==='klang'?M.r:st==='holen'?M.l:0;
- const pose=(px,py)=>[`translate3d(${-px}px,${-py}px,0)`,`translate3d(${-px}px,${-cl(py,M.yL,M.yT)}px,0)`,Math.max(0,1-Math.abs(px)/M.sx*1.6),`translate3d(0,${M.sr*cl((py-M.yT)/Math.max(1,M.bot-M.yT),0,1)}px,0)`,M.bot-M.yT>24?cl(py/M.yT*2.5-1.5,0,1)*cl(1-Math.abs(px)/M.sx*4,0,1):0];
+ const pose=(px,py)=>[`translate3d(${-px}px,${-py}px,0)`,`translate3d(${-px}px,${-cl(py,M.yL,M.yT)}px,0)`,Math.max(0,1-Math.abs(px)/M.sx*1.6),`translate3d(0,${M.sr*cl((py-M.yT)/Math.max(1,M.bot-M.yT),0,1)}px,0)`,M.bot-M.yT>24?cl(py/M.yT*2.5-1.5,0,1)*cl(1-Math.abs(px)/M.sx*4,0,1):0,Math.max(0,1-Math.abs(px)/M.sx*1.6)*cl((.95-py/M.yT)*2.5,0,1)];
  /* Titelliste: der Balken zeigt, wo man ist und wie viel noch kommt */
  /* Ein Stück Plattenspieler bleibt am Rand stehen, auch wenn man weit weg schaut: mid bewegt sich nur zwischen yL und yT */
- const show=ms=>{if(calm.matches)ms=0;if(ms!==trans){trans=ms;for(const e of[plane,mid,th])e.style.transition=ms?`transform ${ms}ms linear`:'none';for(const e of[...soft2,sb])e.style.transition=ms?`opacity ${ms}ms linear`:'none'}
-  const[p,m,o,t,b]=pose(x,y);plane.style.transform=p;mid.style.transform=m;th.style.transform=t;sb.style.opacity=b;for(const e of soft2)e.style.opacity=o};
+ /* Der Kopf der Titelliste rückt nah an den Play-Knopf. Beim Plattenspieler ist er darum unsichtbar. */
+ const k=py=>cl(py/M.yT*3-.3,0,1);
+ const show=ms=>{if(calm.matches)ms=0;if(ms!==trans){trans=ms;for(const e of[plane,mid,th])e.style.transition=ms?`transform ${ms}ms linear`:'none';for(const e of[...soft2,now,tk,sb])e.style.transition=ms?`opacity ${ms}ms linear`:'none'}
+  const[p,m,o,t,b,u]=pose(x,y);now.style.opacity=u;tk.style.opacity=k(y);plane.style.transform=p;mid.style.transform=m;th.style.transform=t;sb.style.opacity=b;for(const e of soft2)e.style.opacity=o};
  const seen=()=>{const m=new DOMMatrix(getComputedStyle(plane).transform);return{x:-m.e,y:-m.f}};
  const halt=()=>{const s=seen();for(const a of anims){a.onfinish=null;a.cancel()}anims=[];return s};
  /* Bahn vorausrechnen und als Ganzes abspielen */
- const play=(fx,fy,T)=>{x=fx(1e6);y=fy(1e6);show(0);if(calm.matches||T<20)return settle();const n=Math.ceil(T/16),P=[],Q=[],O=[],B=[],C=[];for(let i=0;i<=n;i++){const t=T*i/n,[p,m,o,b,c]=i===n?pose(x,y):pose(fx(t),fy(t));P.push(p);Q.push(m);O.push(o);B.push(b);C.push(c)}
-  const opt={duration:T,easing:'linear'};anims=[plane.animate({transform:P},opt),mid.animate({transform:Q},opt),...(C.some(c=>c>0)?[th.animate({transform:B},opt),sb.animate({opacity:C},opt)]:[]),...(O.some(o=>o<1)?soft2.map(e=>e.animate({opacity:O},opt)):[])];
+ const play=(fx,fy,T)=>{app.dataset.st=st;x=fx(1e6);y=fy(1e6);show(0);if(calm.matches||T<20)return settle();const n=Math.ceil(T/16),P=[],Q=[],O=[],B=[],C=[],U=[],K=[];for(let i=0;i<=n;i++){const t=T*i/n,[p,m,o,b,c,u]=i===n?pose(x,y):pose(fx(t),fy(t));P.push(p);Q.push(m);O.push(o);B.push(b);C.push(c);U.push(u);K.push(k(i===n?y:fy(t)))}
+  const opt={duration:T,easing:'linear'};anims=[plane.animate({transform:P},opt),mid.animate({transform:Q},opt),...(C.some(c=>c>0)?[th.animate({transform:B},opt),sb.animate({opacity:C},opt)]:[]),...(K.some(v=>v<1)?[tk.animate({opacity:K},opt)]:[]),...(U.some(u=>u<1)?[now.animate({opacity:U},opt)]:[]),...(O.some(o=>o<1)?soft2.map(e=>e.animate({opacity:O},opt)):[])];
   anims[0].onfinish=()=>{anims=[];measure()}};
  const calmT=(...f)=>{let T=1100;while(T>40&&f.every(([h,e])=>Math.abs(h(T-20)-e)<.4))T-=20;return T};
  const glide=(tx,ty,vx=0,vy=0)=>{const s=halt(),a=spring(s.x,tx,vx,W),b=spring(s.y,ty,vy,W),fx=t=>t>1e5?tx:a(t),fy=t=>t>1e5?ty:b(t);play(fx,fy,calmT([a,tx],[b,ty]))};
@@ -935,12 +1008,12 @@ const cam=(()=>{
   play(t=>t>1e5?tx:a(t),fy,Math.max(T,Math.abs(s.x-tx)>.5?calmT([a,tx]):0))};
  const measure=()=>{const hh=$('tk').offsetHeight;document.documentElement.style.setProperty('--th',Math.max(4,hh-14)+'px');const w=app.clientWidth,H=app.clientHeight,r=$('deck').offsetWidth,cs=getComputedStyle($('safe')),top=parseFloat(cs.paddingTop)||0,sb=parseFloat(cs.paddingBottom)||0;
   const sx=Math.min(w,w/2+r/2-42);document.documentElement.style.setProperty('--zw',Math.min(420,sx-36)+'px');
-  const yL=-(H-$('deck').offsetTop-Math.min(110,r*.32)),yT=Math.max(120,$('now').offsetTop-top-16);
-  document.documentElement.style.setProperty('--lh',-yL+'px');const bot=Math.max(yT,$('trk').offsetHeight+sb),top0=H-yT+hh,tr=Math.max(40,yT-hh-sb-14),tl=Math.max(24,tr*(yT-hh)/(bot-hh));if(!g){th.style.height=tl+'px';$('sb').style.top=top0+'px';$('sb').style.height=tr+'px'}
-  M={sx,yL,yT,sr:tr-tl,top:fo()?yL:Math.min(yL,-$('lib').offsetHeight-top-20),bot,l:Math.max(0,$('src').offsetHeight-H),r:Math.max(0,$('snd').offsetHeight-H)};if(!g&&!anims.length)settle()};
+  const yL=-(H-$('deck').offsetTop-Math.min(110,r*.32)),yT=Math.max(120,$('ctl').offsetTop-top-26),G=Math.max(0,H-$('ctl').offsetTop-$('ctl').offsetHeight-22);
+  document.documentElement.style.setProperty('--lh',-yL+'px');document.documentElement.style.setProperty('--g',G+'px');const bot=Math.max(yT,$('trk').offsetHeight+sb-G),see=yT+G-hh,top0=H-see,tr=Math.max(40,see-sb-14),tl=Math.max(24,tr*see/(bot+G-hh));if(!g){th.style.height=tl+'px';$('sb').style.top=top0+'px';$('sb').style.height=tr+'px'}
+  M={sx,yL,yT,sr:tr-tl,top:fo()?yL:sr()?Math.min(yL,-$('lib').offsetHeight):Math.min(yL,-$('lib').offsetHeight-top-20),bot,l:Math.max(0,$('src').offsetHeight-H),r:Math.max(0,$('snd').offsetHeight-H)};if(!g&&!anims.length)settle()};
  /* Wo die Kamera an ihrem Ort höchstens stehen darf. Sie kann nie zwischen zwei Orten liegen bleiben. */
- const settle=()=>{x=bx();y=side()?cl(y,0,over()):st==='lib'?cl(y,M.top,M.yL):st==='trk'?cl(y,M.yT,M.bot):0;show(0)};
- const to=n=>{const was=st;st=n;g=null;if(was!=='lib')looked=false;measure();glide(bx(),n==='lib'?M.yL:n==='trk'?M.yT:n===was&&side()?cl(y,0,over()):0)};
+ const settle=()=>{app.dataset.st=st;x=bx();y=side()?cl(y,0,over()):st==='lib'?cl(y,M.top,M.yL):st==='trk'?cl(y,M.yT,M.bot):0;show(0)};
+ const to=n=>{const was=st;st=n;g=null;if(was!=='lib')looked=false;measure();glide(bx(),n==='lib'?(sr()?M.top:M.yL):n==='trk'?M.yT:n===was&&side()?cl(y,0,over()):0)};
  const pick=(p,v,a,b)=>v>.25?b:v<-.25?a:Math.abs(p-a)<Math.abs(p-b)?a:b;
  const soft=(v,lo,hi)=>v<lo?lo-(lo-v)*.35:v>hi?hi+(v-hi)*.35:v;
  const release=(ax,vx,vy,from,inn)=>{
@@ -952,23 +1025,23 @@ const cam=(()=>{
  /* Eine angehaltene Fahrt zu Ende bringen */
  const rest=()=>st==='home'?glide(0,0):coast(0,...(side()?[0,over()]:st==='lib'?[M.top,M.yL]:[M.yT,M.bot]));
  const finish=(e,lost)=>{if(!g)return;const q=g;g=null;
-  if(q.ax==='f')return flow.drop(lost?0:q.vel(e)[1]);
+  if(q.ax==='f')return roller().drop(lost?0:q.vel(e)[1]);if(q.ax==='p')return pages.drop(lost?0:q.vel(e)[0]);if(q.ax==='r')return strip.drop(lost?0:q.vel(e)[0]);
   if(!q.ax){if(q.run)rest();return}
   const[vx,vy]=lost?[0,0]:q.vel(e);release(q.ax,q.ax==='x'?vx:0,q.ax==='y'?vy:0,q.st,q.in)};
  app.addEventListener('pointerdown',e=>{if(e.button||!e.isPrimary)return;if(g)finish(e,true);dragged=false;
-  if(e.target.closest('.vf,#fz')||e.target.closest('input')===document.activeElement&&document.activeElement||onRing(e))return;
+  if(e.target.closest('.vf,.az')||e.target.closest('input')===document.activeElement&&document.activeElement||onRing(e))return;
   const run=!!anims.length;if(run){const s=halt();x=s.x;y=s.y;show(0)}
   const s=[[e.timeStamp,e.clientX,e.clientY]];
-  g={id:e.pointerId,px:e.clientX,py:e.clientY,x,y,st,ax:'',run,flow:!!e.target.closest('#fw'),s,in:st==='trk'&&y>M.yT+160||st==='lib'&&y<M.yL-160,vel:u=>{const a=s[0],b=s.at(-1),d=Math.max(12,b[0]-a[0]),V=p=>cl((a[p]-b[p])/d,-3,3);return u.timeStamp-b[0]>80?[0,0]:[V(1),V(2)]}}});
+  g={id:e.pointerId,px:e.clientX,py:e.clientY,x,y,st,ax:'',run,flow:!!e.target.closest('#pg'),row:!!e.target.closest('#wr')&&strip.long(),s,in:st==='trk'&&y>M.yT+160||st==='lib'&&y<M.yL-160,vel:u=>{const a=s[0],b=s.at(-1),d=Math.max(12,b[0]-a[0]),V=p=>cl((a[p]-b[p])/d,-3,3);return u.timeStamp-b[0]>80?[0,0]:[V(1),V(2)]}}});
  /* in: Der Finger kam mitten in einer Liste auf. Dann endet die Fahrt am Listenanfang und springt nicht weiter zum Plattenspieler. */
  const move=e=>{if(!g||e.pointerId!==g.id)return;let dx=g.px-e.clientX,dy=g.py-e.clientY;
   if(!g.ax){if(Math.hypot(dx,dy)<8)return;const h=Math.abs(dx)>Math.abs(dy);if(st!=='lib')looked=false;
-   g.ax=st==='home'?(h?'x':'y'):side()?(h||!over()?'x':'y'):g.flow&&fo()&&st==='lib'&&!(dy>0&&!h&&(flow.p<.5||!looked))?'f':'y';
-   if(g.ax==='f'){looked=true;flow.grab();if(g.run)rest()}
+   g.ax=st==='home'?(h?'x':'y'):side()?(h||!over()?'x':'y'):st==='lib'&&fo()&&h?(g.row?'r':'p'):g.flow&&fo()&&st==='lib'&&!(dy>0&&(roller().p<.5||!looked&&lib==='p'))?'f':'y';
+   if(g.ax==='f'){looked=true;roller().grab();if(g.run)rest()}if(g.ax==='p'||g.ax==='r'){looked=true;(g.ax==='p'?pages:strip).grab();if(g.run)rest()}
    /* Nur die ersten 8 Pixel abziehen, damit auch ein sehr schneller Wisch mit einem einzigen Messpunkt voll zählt */
    const k=8/Math.hypot(dx,dy);g.px-=dx*k;g.py-=dy*k;dx-=dx*k;dy-=dy*k;dragged=true;document.activeElement?.blur?.();try{app.setPointerCapture(g.id)}catch{}}
   g.s.push([e.timeStamp,e.clientX,e.clientY]);while(g.s.length>2&&e.timeStamp-g.s[0][0]>90)g.s.shift();
-  if(g.ax==='f')return flow.drag(dy);
+  if(g.ax==='f')return roller().drag(dy);if(g.ax==='p')return pages.drag(dx);if(g.ax==='r')return strip.drag(dx);
   /* Die gewählte Richtung folgt dem Finger, die andere gleitet auf ihren Platz */
   if(g.ax==='x'){x=soft(g.x+dx,st==='klang'?0:-M.sx,st==='holen'?0:M.sx);y=side()?g.y*Math.min(1,Math.abs(x)/M.sx):y*.7}
   else{x+=(bx()-x)*.3;if(side())y=soft(g.y+dy,0,over());else{y=soft(g.y+dy,st==='trk'?(g.in?M.yT:0):M.top,st==='lib'?(g.in?M.yL:0):M.bot);if(st==='home')y=soft(y,M.yL,M.yT)}}
@@ -982,12 +1055,13 @@ const cam=(()=>{
  app.addEventListener('dragstart',e=>e.preventDefault());
  /* Tipp auf das sichtbare Stück Plattenspieler führt zurück */
  $('deck').onclick=e=>{if(st!=='home')to('home');else if(e.target.closest('.hit'))$('play').click()};$('now').onclick=e=>{if(!e.target.closest('button')&&st!=='home')to('home')};
+ $('hm').onclick=()=>to('home');
  /* Maus und Tastatur am Computer */
  let busy=0;app.addEventListener('wheel',e=>{e.preventDefault();if(Date.now()<busy||g)return;const h=Math.abs(e.deltaX)>Math.abs(e.deltaY),d=h?e.deltaX:e.deltaY;
   const free=!h&&(side()||st==='lib'&&!fo()&&(d<0||y<M.yL-1)||st==='trk'&&(d>0||y>M.yT+1));
   if(free){if(anims.length){const s=halt();x=s.x;y=s.y}y+=d;settle();return}
-  if(Math.abs(d)<12)return;if(!h&&st==='lib'&&fo()&&(d<0||looked&&flow.p>0)){looked=true;busy=Date.now()+120;return flow.by(-Math.sign(d))}const n=st==='home'?(h?(d>0?'klang':'holen'):(d>0?'trk':'lib')):h===side()?'home':null;if(n){busy=Date.now()+700;to(n)}},{passive:false});
- addEventListener('keydown',e=>{if(/INPUT/.test(e.target.tagName)||e.target.role==='slider')return;const n={ArrowUp:['lib','trk'],ArrowDown:['trk','lib'],ArrowLeft:['holen','klang'],ArrowRight:['klang','holen']}[e.key];if(n){if(st==='lib'&&fo()&&(e.key==='ArrowUp'||e.key==='ArrowDown'&&looked&&flow.p>0)){looked=true;return flow.by(e.key==='ArrowUp'?1:-1)}if(st==='home')to(n[0]);else if(st===n[1])to('home')}if(e.key==='Escape')to('home')});
+  if(Math.abs(d)<12)return;if(!h&&st==='lib'&&fo()&&(d<0||looked&&roller().p>0)){looked=true;busy=Date.now()+120;return roller().by(-Math.sign(d))}if(h&&st==='lib'&&fo()){busy=Date.now()+500;return pages.by(Math.sign(d))}const n=st==='home'?(h?(d>0?'klang':'holen'):(d>0?'trk':'lib')):h===side()?'home':null;if(n){busy=Date.now()+700;to(n)}},{passive:false});
+ addEventListener('keydown',e=>{if(/INPUT/.test(e.target.tagName)||e.target.role==='slider')return;const n={ArrowUp:['lib','trk'],ArrowDown:['trk','lib'],ArrowLeft:['holen','klang'],ArrowRight:['klang','holen']}[e.key];if(n){if(st==='lib'&&fo()){if(n[0]==='holen'||n[0]==='klang')return pages.by(n[0]==='klang'?1:-1);if(e.key==='ArrowUp'||looked&&roller().p>0){looked=true;return roller().by(e.key==='ArrowUp'?1:-1)}}if(st==='home')to(n[0]);else if(st===n[1])to('home')}if(e.key==='Escape')to('home')});
  for(const[id,n]of[['lib','lib'],['trk','trk'],['src','holen'],['snd','klang'],['mid','home']])$(id).addEventListener('focusin',e=>{if(e.target.matches(':focus-visible')&&!g){const w=e.target.closest('#tk')?'trk':n;if(st!==w&&!(w==='home'&&st==='trk'))to(w)}});
  let mt;const ro=new ResizeObserver(()=>{clearTimeout(mt);mt=setTimeout(measure,30)});for(const e of['app','lib','trk','src','snd','deck','now','tk'])ro.observe($(e));
  measure();return{to,spot:()=>st,get at(){return{x,y,st,...M}}}})();
