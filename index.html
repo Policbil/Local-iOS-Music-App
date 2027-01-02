@@ -725,7 +725,7 @@ function reel(o){const st=$(o.st),els=new Map(),LAG=80;let a=[],sig='',p=0,shown
  const az=o.az&&$(o.az);function ini(k){const c=k.trim().normalize('NFD')[0]?.toUpperCase()||'#';return c>='A'&&c<='Z'?c:'#'}
  function mark(l){if(az)for(const b of az.children)b.className=b.textContent===l?'on':''}
  const order1=()=>o.rev?[...a].reverse():a;
- function abc(){if(!az)return;const l=[...new Set(order1().map(d=>ini(d.k)))];az.hidden=l.length<2||a.length<6;az.setAttribute('aria-label',say('Buchstaben'));az.innerHTML=l.map(x=>`<button tabindex="-1">${x}</button>`).join('')}
+ function abc(){if(!az)return;/* Was oben liegt, hat die höhere Nummer. Die Leiste läuft genauso, sonst gehen Buchstaben und Dinge gegeneinander. */const l=[...new Set(order1().map(d=>ini(d.k)))];if(!o.rev)l.reverse();az.hidden=l.length<2||a.length<6;az.setAttribute('aria-label',say('Buchstaben'));az.innerHTML=l.map(x=>`<button tabindex="-1">${x}</button>`).join('')}
  const jump=l=>{if(l===at0)return;at0=l;to(a.indexOf(order1().find(d=>ini(d.k)===l)))};
  if(az){const near=e=>{let b=null,m=1e9;for(const x of az.children){const r=x.getBoundingClientRect(),d=Math.abs((r.top+r.bottom)/2-e.clientY);if(d<m){m=d;b=x}}if(b)jump(b.textContent)};
   az.onpointerdown=e=>{at0='';az.classList.add('zg');try{az.setPointerCapture(e.pointerId)}catch{}near(e)};az.onpointermove=e=>{if(az.classList.contains('zg'))near(e)};
